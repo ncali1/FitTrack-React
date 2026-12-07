@@ -2,7 +2,7 @@
  * Styling for muscle-group tags, pickers and balance bars. Deliberately one neutral style
  * for every group: in the "training log" design the group's name is the label, and a
  * rainbow of per-group colours competed with the only two colours that carry meaning
- * (orange = act on this, yellow = done/PR). Kept as a function so call sites don't need to
+ * (green = act on this, yellow = done/PR). Kept as a function so call sites don't need to
  * change if a group ever needs to stand out again.
  */
 export interface MuscleGroupStyle {

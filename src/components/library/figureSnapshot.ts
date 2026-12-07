@@ -1,16 +1,15 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import figureUrl from '@/assets/models/exercise-figure.glb?url'
 import { peakSeconds } from '@/utils/exercisePoses'
 import type { FigurePose } from '@/utils/exercisePoses'
 import { createFigureStage } from './figureScene'
+import { loadFigureModel } from './figureModel'
 
 /** Snapshot size in device pixels — tiles show it at roughly half this, so it stays sharp on 2x screens. */
 const WIDTH = 320
 const HEIGHT = 360
 
 let renderer: THREE.WebGLRenderer | null = null
-let model: Promise<ArrayBuffer> | null = null
 const cache = new Map<string, Promise<string>>()
 /** Snapshots render one at a time on the single shared renderer. */
 let queue: Promise<unknown> = Promise.resolve()
@@ -21,12 +20,8 @@ async function render(pattern: FigurePose, targetMuscleGroups: string[]): Promis
     renderer.setPixelRatio(1)
     renderer.setSize(WIDTH, HEIGHT, false)
   }
-  // Fetched once; each snapshot parses its own copy because painting writes into the geometry.
-  model ??= fetch(figureUrl).then((res) => {
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    return res.arrayBuffer()
-  })
-  const gltf = await new GLTFLoader().parseAsync(await model, '')
+  // Each snapshot parses its own copy of the shared bytes because painting writes into the geometry.
+  const gltf = await new GLTFLoader().parseAsync(await loadFigureModel(), '')
 
   const stage = createFigureStage()
   try {

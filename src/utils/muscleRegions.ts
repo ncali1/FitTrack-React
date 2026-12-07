@@ -2,7 +2,12 @@
  * Maps exercise muscle-group names (e.g. "Chest", "Legs") to the abstract body regions
  * MuscleBodyDiagram highlights in red. Shared with the workout catalog's data typing.
  */
-const REGION_IDS = [
+/**
+ * Every body region, in the order the 3D figure's muscle map numbers them: its
+ * `_MUSCLE_REGION` vertex attribute stores 1 + the index here (0 = no muscle). Written by
+ * scripts/paint-muscle-map.py, which keeps its own copy of this list — change both together.
+ */
+export const REGION_IDS = [
   'shoulders',
   'chest',
   'core',
