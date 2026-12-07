@@ -9,8 +9,10 @@ function formatDate(dateStr: string): string {
 }
 
 /**
- * Navigation bar for stepping between calendar weeks. Displays the week's date range;
- * the "next" button is disabled when the current week is the present week.
+ * Navigation bar for stepping between calendar weeks. Displays the week's date range as a
+ * condensed headline, open on the ground; "This week" is marked in the zone hue because it
+ * says where you are, not something to act on. The "next" button is disabled when the
+ * current week is the present week.
  */
 export function WeekNavigator({
   weekStart,
@@ -27,25 +29,25 @@ export function WeekNavigator({
   const isCurrentWeek = today >= weekStart && today <= weekEnd
 
   return (
-    <div className="flex items-center justify-between card-pad !py-3">
-      <button onClick={onPrev} className="btn-icon" aria-label="Previous week">
-        <ChevronLeft size={18} strokeWidth={2.5} />
+    <div className="flex items-center justify-between gap-2">
+      <button onClick={onPrev} className="btn-icon -ml-2.5" aria-label="Previous week">
+        <ChevronLeft size={20} strokeWidth={2.5} />
       </button>
 
       <div className="text-center">
-        <p className="text-sm font-semibold text-ink">
+        <p className="display text-2xl text-ink">
           {formatDate(weekStart)} – {formatDate(weekEnd)}
         </p>
-        {isCurrentWeek && <p className="text-xs text-accent-400 font-semibold mt-0.5">This week</p>}
+        {isCurrentWeek && <p className="eyebrow text-zone mt-1.5">This week</p>}
       </div>
 
       <button
         onClick={onNext}
         disabled={isCurrentWeek}
-        className="btn-icon disabled:opacity-30 disabled:cursor-not-allowed"
+        className="btn-icon -mr-2.5 disabled:opacity-30 disabled:cursor-not-allowed"
         aria-label="Next week"
       >
-        <ChevronRight size={18} strokeWidth={2.5} />
+        <ChevronRight size={20} strokeWidth={2.5} />
       </button>
     </div>
   )

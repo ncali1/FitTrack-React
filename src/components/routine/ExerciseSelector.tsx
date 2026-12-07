@@ -36,16 +36,16 @@ export function ExerciseSelector({
     exercises.find((e) => e.id === exerciseId)?.name || 'Unknown Exercise'
 
   return (
-    <div className="card-pad">
-      <h3 className="text-ink mb-4">
-        Add exercises to <span className="text-accent-400">{dayLabel}</span>
+    <div>
+      <h3 className="section-title mb-4">
+        Add exercises to <span className="text-zone">{dayLabel}</span>
       </h3>
 
-      <div className="mb-5">
+      <div className="mb-6">
         <label className="field-label" htmlFor="exercise-select">
           Available Exercises
         </label>
-        <select id="exercise-select" value={selectedExerciseId} onChange={handleChange} className="field-input">
+        <select id="exercise-select" value={selectedExerciseId} onChange={handleChange} className="field-input min-h-11">
           <option value="">-- Select an exercise --</option>
           {availableExercises.map((exercise) => (
             <option key={exercise.id} value={exercise.id}>
@@ -56,22 +56,18 @@ export function ExerciseSelector({
       </div>
 
       {selectedExercises.length > 0 ? (
-        <div className="space-y-2">
+        <div>
           <h4 className="field-label !mb-2">Selected Exercises</h4>
-          {selectedExercises.map((exerciseId) => (
-            <div
-              key={exerciseId}
-              className="flex items-center justify-between bg-canvas-800 border border-surface-border p-3 rounded-xl"
-            >
-              <span className="text-ink text-sm font-medium">{getExerciseName(exerciseId)}</span>
-              <button
-                onClick={() => onRemoveExercise(exerciseId)}
-                className="text-red-400 hover:text-red-300 text-xs font-semibold"
-              >
-                Remove
-              </button>
-            </div>
-          ))}
+          <ul className="list-ruled">
+            {selectedExercises.map((exerciseId) => (
+              <li key={exerciseId} className="list-row justify-between">
+                <span className="text-ink text-base font-medium">{getExerciseName(exerciseId)}</span>
+                <button onClick={() => onRemoveExercise(exerciseId)} className="btn-ghost !px-3 -mr-3 !text-red-400 text-xs">
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : (
         <div className="text-ink-faint text-sm">No exercises selected yet</div>

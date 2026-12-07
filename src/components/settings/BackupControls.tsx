@@ -80,7 +80,7 @@ export function BackupControls() {
           onChange={handleFileSelected}
         />
       </div>
-      <p className="text-xs text-ink-faint mt-2">Last backup: {describeLastBackup(lastBackupAt, now)}</p>
+      <p className="text-xs text-ink-muted mt-2.5">Last backup: {describeLastBackup(lastBackupAt, now)}</p>
     </div>
   )
 }

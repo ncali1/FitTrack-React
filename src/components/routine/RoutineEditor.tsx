@@ -84,145 +84,154 @@ export function RoutineEditor({ templateId, onClose }: { templateId: string; onC
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[55] bg-canvas flex flex-col">
-      <div className="flex-none pwa-safe-top flex items-center justify-between px-5 py-4 border-b border-surface-border">
-        <h3 className="text-ink">Edit routine</h3>
-        <button onClick={onClose} className="btn-icon" aria-label="Close">
-          <X size={18} strokeWidth={2} />
-        </button>
+    <div className="fixed inset-0 z-[55] bg-canvas flex flex-col border-t-2 border-t-zone">
+      {/* pwa-safe-* set padding outright, so the spacing lives on an inner element. */}
+      <div className="flex-none pwa-safe-top">
+        <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
+          <h2 className="display text-4xl text-ink">Edit routine</h2>
+          <button onClick={onClose} className="btn-icon -mr-2.5 flex-none" aria-label="Close">
+            <X size={20} strokeWidth={2} />
+          </button>
+        </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 space-y-5 pwa-safe-bottom">
-        {error && (
-          <div className="alert-error">
-            <p className="text-red-400 text-sm">{error}</p>
-            <button
-              type="button"
-              onClick={() => setError(null)}
-              className="text-red-400 hover:text-red-300 ml-2 text-lg leading-none"
-              aria-label="Dismiss error"
-            >
-              &times;
-            </button>
-          </div>
-        )}
-
-        <div>
-          <label className="field-label" htmlFor="routine-name">
-            Name
-          </label>
-          <input
-            id="routine-name"
-            value={nameInput}
-            onChange={(e) => setNameInput(e.target.value)}
-            onBlur={commitName}
-            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-            type="text"
-            className="field-input"
-          />
-        </div>
-
-        <div>
-          <span className="field-label">Exercises ({included.length})</span>
-          {included.length === 0 ? (
-            <p className="text-sm text-ink-faint">Nothing here yet — add exercises below.</p>
-          ) : (
-            <ol className="card divide-y divide-surface-border">
-              {included.map((ex, index) => (
-                <li key={ex.id} className="flex items-center gap-2 px-3.5 py-2.5">
-                  <span className="w-5 text-xs text-ink-faint flex-none">{index + 1}</span>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm text-ink truncate">{ex.name}</div>
-                    <div className="text-[11px] text-ink-muted">
-                      {ex.targetSets} × {ex.targetReps}
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => move(index, -1)}
-                    disabled={index === 0}
-                    className="btn-icon !w-8 !h-8 disabled:opacity-30"
-                    aria-label={`Move ${ex.name} up`}
-                  >
-                    <ChevronUp size={16} strokeWidth={2} />
-                  </button>
-                  <button
-                    onClick={() => move(index, 1)}
-                    disabled={index === included.length - 1}
-                    className="btn-icon !w-8 !h-8 disabled:opacity-30"
-                    aria-label={`Move ${ex.name} down`}
-                  >
-                    <ChevronDown size={16} strokeWidth={2} />
-                  </button>
-                  <button
-                    onClick={() => save(template.exerciseIds.filter((id) => id !== ex.id))}
-                    className="btn-icon !w-8 !h-8"
-                    aria-label={`Remove ${ex.name}`}
-                  >
-                    <X size={14} strokeWidth={2} />
-                  </button>
-                </li>
-              ))}
-            </ol>
+      <div className="flex-1 overflow-y-auto overscroll-contain pwa-safe-bottom">
+        <div className="px-5 pt-2 pb-10 space-y-10">
+          {error && (
+            <div className="alert-error">
+              <p className="text-red-400 text-sm">{error}</p>
+              <button
+                type="button"
+                onClick={() => setError(null)}
+                className="btn-icon !text-red-400 hover:!text-red-300 -my-2 -mr-2 text-2xl leading-none"
+                aria-label="Dismiss error"
+              >
+                &times;
+              </button>
+            </div>
           )}
-        </div>
 
-        <div>
-          <span className="field-label">Add your exercises</span>
-          <div className="flex flex-wrap gap-1.5">
-            {exercises.length === 0 ? (
-              <span className="text-xs text-ink-faint">You haven’t created any yet — pick from the library below.</span>
-            ) : available.length === 0 ? (
-              <span className="text-xs text-ink-faint">Every exercise you have is already in this routine.</span>
-            ) : (
-              available.map((ex) => (
-                <button
-                  key={ex.id}
-                  onClick={() => save([...template.exerciseIds, ex.id])}
-                  aria-label={`Add ${ex.name}`}
-                  className="px-3 py-1.5 chip"
-                >
-                  + {ex.name}
-                </button>
-              ))
-            )}
-          </div>
-        </div>
-
-        <div>
-          <span className="field-label">Add from library</span>
-          <div className="relative mb-2.5">
-            <Search
-              size={16}
-              strokeWidth={2}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint pointer-events-none"
-            />
+          <div>
+            <label className="field-label" htmlFor="routine-name">
+              Name
+            </label>
             <input
+              id="routine-name"
+              value={nameInput}
+              onChange={(e) => setNameInput(e.target.value)}
+              onBlur={commitName}
+              onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
               type="text"
-              value={librarySearch}
-              onChange={(e) => setLibrarySearch(e.target.value)}
-              placeholder="Search by name or muscle"
-              aria-label="Search workout library"
-              className="field-input !pl-10"
+              className="field-input !text-lg font-semibold"
             />
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {libraryMatches.length === 0 ? (
-              <span className="text-xs text-ink-faint">
-                {libraryQuery === '' ? 'You already have every library exercise.' : 'No library exercises match.'}
-              </span>
+
+          <section>
+            <h3 className="section-title mb-3">
+              Exercises <span className="num text-ink-muted">({included.length})</span>
+            </h3>
+            {included.length === 0 ? (
+              <p className="text-sm text-ink-muted border-t border-surface-border pt-4">
+                Nothing here yet — add exercises below.
+              </p>
             ) : (
-              libraryMatches.map((workout) => (
-                <button
-                  key={workout.id}
-                  onClick={() => addFromLibrary(workout)}
-                  aria-label={`Add ${workout.name} from library`}
-                  className="px-3 py-1.5 chip"
-                >
-                  + {workout.name}
-                </button>
-              ))
+              <ol className="list-ruled">
+                {included.map((ex, index) => (
+                  <li key={ex.id} className="list-row !gap-0">
+                    <span className="num w-8 text-lg font-semibold text-ink-faint flex-none">{index + 1}</span>
+                    <div className="flex-1 min-w-0 pr-1">
+                      <div className="text-base font-semibold text-ink truncate">{ex.name}</div>
+                      <div className="num text-xs text-ink-muted mt-0.5">
+                        {ex.targetSets} × {ex.targetReps}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => move(index, -1)}
+                      disabled={index === 0}
+                      className="btn-icon disabled:opacity-30"
+                      aria-label={`Move ${ex.name} up`}
+                    >
+                      <ChevronUp size={18} strokeWidth={2} />
+                    </button>
+                    <button
+                      onClick={() => move(index, 1)}
+                      disabled={index === included.length - 1}
+                      className="btn-icon disabled:opacity-30"
+                      aria-label={`Move ${ex.name} down`}
+                    >
+                      <ChevronDown size={18} strokeWidth={2} />
+                    </button>
+                    <button
+                      onClick={() => save(template.exerciseIds.filter((id) => id !== ex.id))}
+                      className="btn-icon -mr-2.5 hover:!text-red-400"
+                      aria-label={`Remove ${ex.name}`}
+                    >
+                      <X size={16} strokeWidth={2} />
+                    </button>
+                  </li>
+                ))}
+              </ol>
             )}
-          </div>
+          </section>
+
+          <section>
+            <h3 className="section-title mb-3">Add your exercises</h3>
+            <div className="flex flex-wrap gap-1.5">
+              {exercises.length === 0 ? (
+                <span className="text-sm text-ink-faint">You haven’t created any yet — pick from the library below.</span>
+              ) : available.length === 0 ? (
+                <span className="text-sm text-ink-faint">Every exercise you have is already in this routine.</span>
+              ) : (
+                available.map((ex) => (
+                  <button
+                    key={ex.id}
+                    onClick={() => save([...template.exerciseIds, ex.id])}
+                    aria-label={`Add ${ex.name}`}
+                    className="chip min-h-11 px-3.5 hover:text-ink hover:border-ink-faint active:bg-surface-hover"
+                  >
+                    + {ex.name}
+                  </button>
+                ))
+              )}
+            </div>
+          </section>
+
+          <section>
+            <h3 className="section-title mb-3">Add from library</h3>
+            <div className="relative mb-3">
+              <Search
+                size={16}
+                strokeWidth={2}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint pointer-events-none"
+              />
+              <input
+                type="text"
+                value={librarySearch}
+                onChange={(e) => setLibrarySearch(e.target.value)}
+                placeholder="Search by name or muscle"
+                aria-label="Search workout library"
+                className="field-input !pl-10"
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {libraryMatches.length === 0 ? (
+                <span className="text-sm text-ink-faint">
+                  {libraryQuery === '' ? 'You already have every library exercise.' : 'No library exercises match.'}
+                </span>
+              ) : (
+                libraryMatches.map((workout) => (
+                  <button
+                    key={workout.id}
+                    onClick={() => addFromLibrary(workout)}
+                    aria-label={`Add ${workout.name} from library`}
+                    className="chip min-h-11 px-3.5 hover:text-ink hover:border-ink-faint active:bg-surface-hover"
+                  >
+                    + {workout.name}
+                  </button>
+                ))
+              )}
+            </div>
+          </section>
         </div>
       </div>
     </div>,

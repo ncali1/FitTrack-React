@@ -32,6 +32,9 @@ type Phase = 'logging' | 'resting'
  * not here, so the session survives this component unmounting (every tab switch does
  * that) and the app being killed in the background. "End session" is the way out.
  *
+ * Laid out for reading at arm's length mid-set: the lift, its target and the one next
+ * action are the largest things on screen, and the rest countdown is a single huge figure.
+ *
  * The exercise you're on can be swapped for a same-muscle alternative (machine taken,
  * bench busy) without leaving the session; it takes over that slot, superset and all.
  */
@@ -154,43 +157,50 @@ export function GuidedSession({
   const submitLabel = isVeryLast ? 'Finish workout' : isLastExerciseInGroup ? 'Complete & rest' : 'Next in superset'
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
+      {/* Where you are: one segment per exercise — done in yellow, the current one in ink. */}
       <div>
-        <div className="flex justify-between eyebrow mb-1.5">
-          <span>
+        <div className="flex items-baseline justify-between mb-2">
+          <span className="eyebrow">
             Exercise {currentPosition1Based} of {totalExercises}
           </span>
-          <span className="num">{progressPct}%</span>
+          <span className="num text-xs text-ink-muted">{progressPct}%</span>
         </div>
-        <div className="h-1.5 bg-canvas-700 overflow-hidden">
-          <div
-            className="h-full bg-accent transition-[width] duration-300"
-            style={{ width: `${progressPct}%` }}
-          />
+        <div className="flex gap-1" aria-hidden="true">
+          {Array.from({ length: totalExercises }, (_, i) => (
+            <div
+              key={i}
+              className={`h-1.5 flex-1 transition-colors duration-200 ${
+                i < completedCount ? 'bg-mark-500' : i === currentPosition1Based - 1 ? 'bg-ink' : 'bg-canvas-700'
+              }`}
+            />
+          ))}
         </div>
       </div>
 
       {phase === 'resting' ? (
-        <div className="flex flex-col items-center gap-3.5 py-16">
-          <div className="eyebrow text-accent-400">Rest</div>
-          <div className="num text-8xl font-semibold text-ink leading-none">
+        <div className="flex flex-col items-center text-center gap-5 pt-10 pb-6">
+          <div className="display text-2xl text-zone">Rest</div>
+          <div className="num text-[9rem] font-semibold text-ink leading-[0.8] tracking-[-0.06em]" role="timer">
             {restRemaining}
-            <span className="text-3xl text-ink-faint">s</span>
+            <span className="text-4xl text-ink-faint tracking-normal">s</span>
           </div>
           {nextGroup && (
-            <div className="text-sm text-ink-muted">Up next: {nextGroup.map((ex) => ex.name).join(' + ')}</div>
+            <div className="display text-2xl text-ink-muted text-balance mt-2">
+              Up next: {nextGroup.map((ex) => ex.name).join(' + ')}
+            </div>
           )}
-          <button onClick={skipRest} className="btn-secondary mt-2">
+          <button onClick={skipRest} className="btn-secondary w-full min-h-14 text-base mt-4">
             Skip rest
           </button>
         </div>
       ) : (
         <>
           <div className="flex items-center justify-between gap-3">
-            <div className="eyebrow text-accent-400">
+            <div className="eyebrow text-zone">
               {currentGroup.length > 1 && `Superset · ${exerciseIndexInGroup + 1} of ${currentGroup.length}`}
             </div>
-            <button type="button" onClick={() => setShowSwap(true)} className="btn-secondary min-h-11">
+            <button type="button" onClick={() => setShowSwap(true)} className="btn-ghost -mr-3">
               <Shuffle size={16} strokeWidth={2} />
               Swap exercise
             </button>
@@ -218,7 +228,7 @@ export function GuidedSession({
         </>
       )}
 
-      <button type="button" onClick={handleExit} className="btn-ghost w-full">
+      <button type="button" onClick={handleExit} className="btn-ghost w-full border-t border-surface-border rounded-none">
         End session
       </button>
     </div>

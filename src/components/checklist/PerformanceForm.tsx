@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import type { FormEvent } from 'react'
 import type { ExercisePerformance, DifficultyLevel } from '@/types'
 import { useSettingsStore } from '@/stores/settings'
-import { fromKg, toKg } from '@/utils/units'
+import { formatWeight, fromKg, toKg } from '@/utils/units'
 import type { PerformanceSuggestion } from '@/utils/progressiveOverload'
 import { Flame } from 'lucide-react'
 import { calculatePlateLoading, formatPlateBreakdown } from '@/utils/plateCalculator'
@@ -21,11 +21,18 @@ interface FormData {
 
 type FormErrors = Partial<Record<keyof FormData, string>>
 
-const DIFFICULTY_LEVELS: { value: DifficultyLevel; label: string; activeClass: string }[] = [
-  { value: 'easy', label: 'Easy', activeClass: 'bg-mark-500/15 border-mark-500 text-mark-500' },
-  { value: 'moderate', label: 'Moderate', activeClass: 'bg-amber-500/15 border-amber-500 text-amber-400' },
-  { value: 'hard', label: 'Hard', activeClass: 'bg-red-500/15 border-red-500 text-red-400' },
+/**
+ * Difficulty is a choice, not a verdict, so all three pick the same selected style (green,
+ * like every other chip) rather than a traffic-light colour each: red is kept for errors.
+ */
+const DIFFICULTY_LEVELS: { value: DifficultyLevel; label: string }[] = [
+  { value: 'easy', label: 'Easy' },
+  { value: 'moderate', label: 'Moderate' },
+  { value: 'hard', label: 'Hard' },
 ]
+
+/** The numbers being typed mid-set are the biggest thing on the form after the lift's name. */
+const BIG_INPUT = 'field-input text-3xl font-semibold py-3'
 
 /** 6-10 in half-point steps — the conventional RPE range for a working set. */
 const RPE_OPTIONS = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
@@ -46,6 +53,9 @@ const RPE_OPTIONS = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
  * `suggestion` — from `suggestNextPerformance`, based on this exercise's history —
  * pre-fills the fields instead of leaving them blank, with its rationale shown above
  * the form.
+ *
+ * The header leads with the lift and the weight × reps to aim for, set large so they read
+ * at arm's length mid-workout; the inputs below are big mono figures.
  *
  * Once a working weight is entered, a collapsed "warm-up sets" ramp (with plate loading)
  * can be opened under the weight field — guidance only, nothing is logged from it; a
@@ -158,26 +168,38 @@ export function PerformanceForm({
     }
   }
 
+  // The weight × reps to aim for today: the history-based suggestion when there is one
+  // (it's what the fields are pre-filled with), otherwise the exercise's plan.
+  const showSuggestion = !existingPerformance && suggestion != null
+  const aimSets = showSuggestion ? suggestion.actualSets : targetSets
+  const aimReps = showSuggestion ? suggestion.actualReps : targetReps
+  const aimWeight = showSuggestion && suggestion.weight != null ? formatWeight(suggestion.weight, weightUnit) : null
+
   const content = (
-    <div className={inline ? 'card-pad' : 'p-6'}>
-      <h2 className="text-ink text-lg mb-1">Log Performance</h2>
-      <p className="text-sm text-ink-muted mb-1.5">
-        {exerciseName}
-        <span className="ml-1 text-ink-faint">
-          (target: {targetSets}×{targetReps})
+    <div className={inline ? 'pt-1' : 'p-6'}>
+      <h2 className="section-title text-sm text-ink-muted mb-2">Log Performance</h2>
+      <p className={`display text-ink text-balance ${inline ? 'text-5xl leading-[0.9]' : 'text-3xl'}`}>{exerciseName}</p>
+      <div className="flex items-baseline gap-3 mt-3">
+        <span className="eyebrow">Target</span>
+        <span className={`num font-semibold text-ink leading-none ${inline ? 'text-4xl' : 'text-2xl'}`}>
+          {aimSets}×{aimReps}
+          {aimWeight !== null && (
+            <span className="text-ink-muted">
+              {' '}@ {aimWeight}
+              <span className="text-[0.5em] text-ink-faint">{weightUnit}</span>
+            </span>
+          )}
         </span>
-      </p>
-      {notes && (
-        <p className="text-xs text-ink-muted bg-canvas-800 border border-surface-border rounded-lg px-3 py-2 mb-3.5">
-          {notes}
+      </div>
+      {showSuggestion && (
+        <p className="text-xs text-ink-muted mt-2">
+          {suggestion.note} <span className="text-ink-faint">(target: {targetSets}×{targetReps})</span>
         </p>
       )}
-      {!existingPerformance && suggestion && (
-        <p className="text-xs text-accent-400 mb-3.5">{suggestion.note}</p>
-      )}
+      {notes && <p className="text-sm text-ink-muted border-l-2 border-surface-border pl-3 mt-3">{notes}</p>}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+      <form onSubmit={handleSubmit} className={`space-y-5 border-t border-surface-border pt-5 ${inline ? 'mt-6' : 'mt-5'}`}>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-5">
           <div>
             <label htmlFor="actualSets" className="field-label">
               Actual Sets *
@@ -185,12 +207,13 @@ export function PerformanceForm({
             <input
               id="actualSets"
               type="number"
+              inputMode="numeric"
               min={1}
               value={form.actualSets ?? ''}
               onChange={(e) => setForm((prev) => ({ ...prev, actualSets: numberOrNull(e.target.value) }))}
               onBlur={() => handleBlur('actualSets')}
               placeholder="3"
-              className="field-input"
+              className={BIG_INPUT}
             />
             {errors.actualSets && <p className="field-error">{errors.actualSets}</p>}
           </div>
@@ -202,23 +225,77 @@ export function PerformanceForm({
             <input
               id="actualReps"
               type="number"
+              inputMode="numeric"
               min={1}
               value={form.actualReps ?? ''}
               onChange={(e) => setForm((prev) => ({ ...prev, actualReps: numberOrNull(e.target.value) }))}
               onBlur={() => handleBlur('actualReps')}
               placeholder="10"
-              className="field-input"
+              className={BIG_INPUT}
             />
             {errors.actualReps && <p className="field-error">{errors.actualReps}</p>}
           </div>
+
+          {/* Weight (optional) */}
+          <div className="col-span-2">
+            <label htmlFor="weight" className="field-label">
+              Weight ({weightUnit}) <span className="text-ink-faint normal-case font-normal">optional</span>
+            </label>
+            <input
+              id="weight"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step={0.5}
+              value={form.weight ?? ''}
+              onChange={(e) => setForm((prev) => ({ ...prev, weight: numberOrNull(e.target.value) }))}
+              onBlur={() => handleBlur('weight')}
+              placeholder={weightUnit === 'kg' ? 'e.g., 60' : 'e.g., 135'}
+              className={BIG_INPUT}
+            />
+            {errors.weight && <p className="field-error">{errors.weight}</p>}
+            {!errors.weight && form.weight != null && form.weight > 0 && (
+              <p className="num text-xs text-ink-muted mt-2">
+                {formatPlateBreakdown(calculatePlateLoading(form.weight, weightUnit), weightUnit)}
+              </p>
+            )}
+            {!errors.weight && !form.isWarmup && warmupSets.length > 0 && (
+              <div className="mt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowWarmups((v) => !v)}
+                  aria-expanded={showWarmups}
+                  className="btn-ghost -ml-4 min-h-11"
+                >
+                  <Flame size={16} strokeWidth={2} />
+                  {showWarmups ? 'Hide warm-up sets' : 'Show warm-up sets'}
+                </button>
+                {showWarmups && (
+                  <ol aria-label="Warm-up sets" className="list-ruled mt-1">
+                    {warmupSets.map((set) => (
+                      <li key={set.weight} className="flex items-baseline gap-3 py-2 text-xs">
+                        <span className="num text-sm text-ink font-semibold w-24 flex-none">
+                          {set.weight}
+                          {weightUnit} × {set.reps}
+                        </span>
+                        <span className="text-ink-faint">
+                          {formatPlateBreakdown(calculatePlateLoading(set.weight, weightUnit), weightUnit)}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
-        <label className="flex items-center gap-2.5 cursor-pointer select-none">
+        <label className="flex items-center gap-3 min-h-11 cursor-pointer select-none">
           <input
             type="checkbox"
             checked={form.isWarmup}
             onChange={(e) => setForm((prev) => ({ ...prev, isWarmup: e.target.checked }))}
-            className="w-4 h-4 accent-accent-500"
+            className="w-5 h-5 flex-none accent-accent-500"
           />
           <span className="text-sm text-ink-muted">
             Warm-up set{' '}
@@ -226,70 +303,14 @@ export function PerformanceForm({
           </span>
         </label>
 
-        {/* Weight (optional) */}
-        <div>
-          <label htmlFor="weight" className="field-label">
-            Weight ({weightUnit}) <span className="text-ink-faint normal-case font-normal">optional</span>
-          </label>
-          <input
-            id="weight"
-            type="number"
-            min={0}
-            step={0.5}
-            value={form.weight ?? ''}
-            onChange={(e) => setForm((prev) => ({ ...prev, weight: numberOrNull(e.target.value) }))}
-            onBlur={() => handleBlur('weight')}
-            placeholder={weightUnit === 'kg' ? 'e.g., 60' : 'e.g., 135'}
-            className="field-input"
-          />
-          {errors.weight && <p className="field-error">{errors.weight}</p>}
-          {!errors.weight && form.weight != null && form.weight > 0 && (
-            <p className="text-xs text-ink-faint mt-1.5">
-              {formatPlateBreakdown(calculatePlateLoading(form.weight, weightUnit), weightUnit)}
-            </p>
-          )}
-          {!errors.weight && !form.isWarmup && warmupSets.length > 0 && (
-            <div className="mt-2">
-              <button
-                type="button"
-                onClick={() => setShowWarmups((v) => !v)}
-                aria-expanded={showWarmups}
-                className="btn-ghost -ml-4 min-h-11"
-              >
-                <Flame size={16} strokeWidth={2} />
-                {showWarmups ? 'Hide warm-up sets' : 'Show warm-up sets'}
-              </button>
-              {showWarmups && (
-                <ol aria-label="Warm-up sets" className="mt-1 space-y-1.5 bg-canvas-800 border border-surface-border rounded-lg px-3 py-2.5">
-                  {warmupSets.map((set) => (
-                    <li key={set.weight} className="text-xs">
-                      <span className="text-ink font-semibold tabular-nums">
-                        {set.weight}
-                        {weightUnit} × {set.reps}
-                      </span>
-                      <span className="ml-2 text-ink-faint">
-                        {formatPlateBreakdown(calculatePlateLoading(set.weight, weightUnit), weightUnit)}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </div>
-          )}
-        </div>
-
         {/* Difficulty Level */}
         <div>
           <span className="field-label">Difficulty Level *</span>
-          <div className="flex gap-2">
+          <div className="grid grid-cols-3 gap-2">
             {DIFFICULTY_LEVELS.map((level) => (
               <label
                 key={level.value}
-                className={
-                  form.difficultyLevel === level.value
-                    ? `flex-1 flex items-center justify-center px-3 py-2.5 rounded-xl border cursor-pointer transition-colors text-sm font-semibold ${level.activeClass}`
-                    : 'flex-1 flex items-center justify-center px-3 py-2.5 rounded-xl border cursor-pointer transition-colors text-sm font-semibold border-surface-border text-ink-muted hover:border-ink-faint/50'
-                }
+                className={`chip min-h-12 cursor-pointer text-xs ${form.difficultyLevel === level.value ? 'chip-on' : 'hover:border-ink-faint'}`}
               >
                 <input
                   type="radio"
@@ -320,8 +341,8 @@ export function PerformanceForm({
                 aria-pressed={form.rpe === value}
                 className={
                   form.rpe === value
-                    ? 'flex-none px-3 py-1.5 chip chip-on'
-                    : 'flex-none px-3 py-1.5 chip'
+                    ? 'flex-none min-w-11 min-h-11 px-2.5 chip chip-on'
+                    : 'flex-none min-w-11 min-h-11 px-2.5 chip'
                 }
               >
                 {value}
@@ -331,13 +352,17 @@ export function PerformanceForm({
         </div>
 
         {/* Actions */}
-        <div className="flex gap-3 pt-2">
+        <div className={`flex gap-3 ${inline ? 'pt-1' : 'pt-2'}`}>
           {onCancel && (
             <button type="button" onClick={onCancel} className="btn-secondary flex-1">
               Cancel
             </button>
           )}
-          <button type="submit" disabled={isSubmitting} className="btn-primary flex-1">
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className={inline ? 'btn-primary flex-1 min-h-16 text-lg' : 'btn-primary flex-1'}
+          >
             {isSubmitting ? 'Saving...' : (submitLabel ?? 'Save')}
           </button>
         </div>

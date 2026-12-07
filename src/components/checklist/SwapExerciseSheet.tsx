@@ -61,27 +61,27 @@ export function SwapExerciseSheet({
       <div className="modal-panel" role="dialog" aria-label={`Swap ${exercise.name}`}>
         <div className="p-6">
           <div className="section-header mb-1">
-            <h2 className="text-ink">Swap exercise</h2>
+            <h2 className="display text-4xl text-ink">Swap exercise</h2>
             <button onClick={onCancel} className="btn-icon" aria-label="Close">
               <X size={18} strokeWidth={2} />
             </button>
           </div>
-          <p className="text-sm text-ink-muted mb-4">Alternatives to {exercise.name} that work the same muscles.</p>
+          <p className="text-sm text-ink-muted mb-5">Alternatives to {exercise.name} that work the same muscles.</p>
 
           {candidates.length === 0 ? (
             <p className="text-sm text-ink-muted">
               No alternatives found — give {exercise.name} some muscle groups in Profile to get suggestions.
             </p>
           ) : (
-            <ul className="divide-y divide-surface-border">
+            <ul className="list-ruled">
               {candidates.map((candidate) => (
-                <li key={candidate.name} className="py-3 first:pt-0 last:pb-0">
+                <li key={candidate.name}>
                   <button
                     type="button"
                     onClick={() => handlePick(candidate)}
                     disabled={pickingName !== null}
                     aria-label={`Swap to ${candidate.name}`}
-                    className="w-full flex items-center gap-3 text-left rounded-xl p-1 -m-1 hover:bg-surface-hover transition-colors disabled:opacity-40"
+                    className="row-press w-full flex items-center gap-3 text-left py-2 min-h-14 disabled:opacity-40"
                   >
                     <div className="flex-none scale-75 -mx-3 -my-4 origin-center" aria-hidden="true">
                       <MuscleBodyDiagram
@@ -90,7 +90,7 @@ export function SwapExerciseSheet({
                       />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm text-ink truncate">
+                      <div className="display text-xl text-ink truncate">
                         {candidate.name}
                         {candidate.exercise && <span className="badge-muted ml-2 align-middle">Yours</span>}
                       </div>

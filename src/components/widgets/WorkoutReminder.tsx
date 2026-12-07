@@ -105,28 +105,28 @@ export function WorkoutReminder() {
   if (!visible) return null
 
   return (
-    <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 w-full max-w-sm pwa-safe-top">
-      <div className="bg-canvas border border-surface-border border-l-4 border-l-accent-500 rounded-sm p-4 flex items-start gap-3">
-        <Dumbbell size={20} strokeWidth={2} className="text-accent-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
+    <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 w-full max-w-sm pwa-safe-top animate-pop-in">
+      <div className="bg-canvas-950 border border-surface-border border-t-2 border-t-accent-500 px-4 pt-4 pb-3 flex items-start gap-3.5">
+        <Dumbbell size={26} strokeWidth={2} className="text-accent-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
 
         {mode === 'ask' ? (
-          <div className="flex-1">
-            <p className="text-sm font-semibold text-ink">You usually train today</p>
-            <p className="text-xs text-ink-muted mt-0.5">Want a nudge like this on days you normally work out?</p>
+          <div className="flex-1 min-w-0">
+            <p className="display text-2xl text-ink">You usually train today</p>
+            <p className="text-sm text-ink-muted mt-1">Want a nudge like this on days you normally work out?</p>
             <div className="flex gap-2 mt-3">
-              <button onClick={enable} className="btn-primary flex-1 !px-3 !py-1.5 text-xs">
+              <button onClick={enable} className="btn-primary flex-1 px-3 text-xs">
                 Enable
               </button>
-              <button onClick={disable} className="btn-ghost flex-1 !px-3 !py-1.5 text-xs">
+              <button onClick={disable} className="btn-ghost flex-1 px-3 text-xs">
                 No thanks
               </button>
             </div>
           </div>
         ) : (
-          <div className="flex-1">
-            <p className="text-sm font-semibold text-ink">You usually train today</p>
-            <p className="text-xs text-ink-muted mt-0.5">Nothing logged yet — get a session in?</p>
-            <button onClick={dismiss} className="btn-ghost !px-3 !py-1.5 text-xs mt-3">
+          <div className="flex-1 min-w-0">
+            <p className="display text-2xl text-ink">You usually train today</p>
+            <p className="text-sm text-ink-muted mt-1">Nothing logged yet — get a session in?</p>
+            <button onClick={dismiss} className="btn-ghost px-3 text-xs mt-2 -ml-3">
               Dismiss
             </button>
           </div>

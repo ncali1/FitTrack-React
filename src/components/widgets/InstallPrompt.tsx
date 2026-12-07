@@ -94,16 +94,25 @@ export function InstallPrompt() {
   if (!visible || restTimerActive) return null
 
   return (
-    <div className="fixed left-4 right-4 bottom-24 sm:bottom-4 sm:left-auto sm:right-4 sm:w-80 z-50 pwa-safe-bottom">
-      <div className="bg-canvas border border-surface-border border-l-4 border-l-accent-500 rounded-sm p-4 flex gap-3 items-start">
-        <div className="w-10 h-10 bg-accent-500 text-canvas-950 flex items-center justify-center flex-shrink-0">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 3v13m0 0-4-4m4 4 4-4M5 21h14" />
-          </svg>
-        </div>
+    <div className="fixed left-0 right-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] sm:bottom-4 sm:left-auto sm:right-4 sm:w-80 z-50">
+      <div className="bg-canvas-950 border border-surface-border border-t-2 border-t-accent-500 px-4 pt-4 pb-3 flex gap-3.5 items-start">
+        <svg
+          viewBox="0 0 24 24"
+          width="26"
+          height="26"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="square"
+          strokeLinejoin="miter"
+          className="text-accent-500 flex-shrink-0 mt-0.5"
+          aria-hidden="true"
+        >
+          <path d="M12 3v13m0 0-4-4m4 4 4-4M5 21h14" />
+        </svg>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-ink">Install FitTrack</p>
-          <p className="text-xs text-ink-muted mt-0.5 leading-snug">
+          <p className="display text-2xl text-ink">Install FitTrack</p>
+          <p className="text-sm text-ink-muted mt-1 leading-snug">
             {isIOS ? (
               <>
                 Tap <span className="font-semibold text-ink">Share</span> then{' '}
@@ -113,13 +122,13 @@ export function InstallPrompt() {
               'Add it to your home screen for a full-screen, offline-ready app.'
             )}
           </p>
-          <div className="flex gap-2 mt-3">
+          <div className="flex gap-2 mt-2 -ml-1">
             {!isIOS && (
-              <button onClick={install} className="btn-primary !py-1.5 !px-3 text-xs">
+              <button onClick={install} className="btn-primary px-4 text-xs">
                 Install
               </button>
             )}
-            <button onClick={dismiss} className="btn-ghost !py-1.5 !px-3 text-xs">
+            <button onClick={dismiss} className="btn-ghost px-3 text-xs">
               Not now
             </button>
           </div>

@@ -19,12 +19,16 @@ function statusIcon(breakdown: Breakdown, day: string): string {
   return '×'
 }
 
+/**
+ * Only "done" carries colour (chalk yellow, solid when complete, outlined when partial);
+ * a planned day not done stays neutral, since red is kept for errors.
+ */
 function statusClass(breakdown: Breakdown, day: string): string {
   const data = breakdown[day]
-  if (!data || data.assigned === 0) return 'bg-surface-hover text-ink-faint'
+  if (!data || data.assigned === 0) return 'text-ink-faint'
   if (data.completed === data.assigned) return 'bg-mark-500 text-canvas-950 font-bold'
-  if (data.completed > 0) return 'bg-amber-500/20 text-amber-400 font-bold'
-  return 'bg-red-500/15 text-red-400 font-bold'
+  if (data.completed > 0) return 'border border-mark-500 text-mark-500 font-bold'
+  return 'border border-surface-border text-ink-muted font-bold'
 }
 
 function statusTitle(breakdown: Breakdown, day: string): string {
@@ -33,28 +37,29 @@ function statusTitle(breakdown: Breakdown, day: string): string {
   return `${data.completed} of ${data.assigned} completed`
 }
 
-/** Shows a 7-column grid (Mon–Sun) with a status icon and "completed/assigned" count for each day. */
+/**
+ * A 7-column ruled strip (Mon–Sun), open on the ground: each day shows its status mark and
+ * a "completed/assigned" count in mono.
+ */
 export function DayBreakdown({ breakdown }: { breakdown: Breakdown }) {
   return (
-    <div className="card overflow-hidden">
-      <div className="grid grid-cols-7 divide-x divide-surface-border overflow-x-auto">
-        {DAYS.map((day) => (
-          <div key={day.key} className="flex flex-col items-center py-4 px-1">
-            <span className="text-[10px] font-semibold text-ink-faint uppercase mb-2 tracking-wide">{day.label}</span>
-            <div className="flex flex-col items-center gap-1.5">
-              <span
-                className={`w-7 h-7 rounded-sm flex items-center justify-center text-xs ${statusClass(breakdown, day.key)}`}
-                title={statusTitle(breakdown, day.key)}
-              >
-                {statusIcon(breakdown, day.key)}
-              </span>
-              <span className="text-[10px] text-ink-muted">
-                {breakdown[day.key]?.completed ?? 0}/{breakdown[day.key]?.assigned ?? 0}
-              </span>
-            </div>
+    <div className="grid grid-cols-7 border-y border-surface-border divide-x divide-surface-border">
+      {DAYS.map((day) => (
+        <div key={day.key} className="flex flex-col items-center py-4 px-1">
+          <span className="eyebrow !text-[10px] text-ink-faint mb-2.5">{day.label}</span>
+          <div className="flex flex-col items-center gap-2">
+            <span
+              className={`w-8 h-8 rounded-sm flex items-center justify-center text-sm ${statusClass(breakdown, day.key)}`}
+              title={statusTitle(breakdown, day.key)}
+            >
+              {statusIcon(breakdown, day.key)}
+            </span>
+            <span className="num text-xs text-ink-muted">
+              {breakdown[day.key]?.completed ?? 0}/{breakdown[day.key]?.assigned ?? 0}
+            </span>
           </div>
-        ))}
-      </div>
+        </div>
+      ))}
     </div>
   )
 }

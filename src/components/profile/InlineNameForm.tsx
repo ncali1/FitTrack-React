@@ -33,10 +33,10 @@ export function InlineNameForm({
         aria-label={label}
         autoFocus
       />
-      <button type="submit" className="btn-primary !px-3 !py-1.5 text-xs">
+      <button type="submit" className="btn-primary !px-4 text-xs">
         Save
       </button>
-      <button type="button" onClick={onCancel} className="btn-ghost !px-3 !py-1.5 text-xs">
+      <button type="button" onClick={onCancel} className="btn-ghost !px-3 text-xs">
         Cancel
       </button>
     </form>

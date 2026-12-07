@@ -12,7 +12,7 @@ import {
 } from 'chart.js'
 import { useSettingsStore } from '@/stores/settings'
 import { fromKg } from '@/utils/units'
-import { chartTheme } from './chartTheme'
+import { chartTheme, emphasisePoints } from './chartTheme'
 
 Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Filler, Tooltip, Legend)
 
@@ -27,33 +27,37 @@ interface WeeklyDataPoint {
  * displayed in the user's preferred unit (kg/lb). The underlying data is always
  * canonical kg — this component converts only for display. The chart is only shown
  * when at least one data point has a non-null weight; otherwise a placeholder is shown.
+ * The best week is marked in yellow and the latest in green, so the trend's high point
+ * and "where I am now" read without hovering.
  */
 export function WeightChart({ data, exerciseName }: { data: WeeklyDataPoint[]; exerciseName: string }) {
   const theme = chartTheme()
   const weightUnit = useSettingsStore((s) => s.weightUnit)
 
   const hasWeightData = data.length > 0 && data.some((d) => d.averageWeight !== null)
+  const values = data.map((d) => fromKg(d.averageWeight, weightUnit))
 
   return (
     <div className="card-pad">
-      <h3 className="eyebrow mb-4">
+      <h3 className="display text-lg text-ink mb-4">
         Weight Over Time ({weightUnit})
       </h3>
       {!hasWeightData ? (
-        <div className="flex items-center justify-center py-12 text-ink-faint text-sm">No weight data available</div>
+        <p className="py-8 text-ink-faint text-sm">No weight data available</p>
       ) : (
-        <div className="relative h-64">
+        <div className="relative h-60">
           <Line
             data={{
               labels: data.map((d) => d.weekLabel),
               datasets: [
                 {
                   label: `${exerciseName} - Weight (${weightUnit})`,
-                  data: data.map((d) => fromKg(d.averageWeight, weightUnit)),
+                  data: values,
                   borderColor: theme.line,
                   backgroundColor: theme.fill,
                   ...theme.point,
-                  borderWidth: 2,
+                  ...emphasisePoints(values, theme, { markBest: true }),
+                  borderWidth: theme.lineWidth,
                   tension: theme.tension,
                   fill: true,
                   spanGaps: true,
@@ -74,10 +78,12 @@ export function WeightChart({ data, exerciseName }: { data: WeeklyDataPoint[]; e
                 y: {
                   beginAtZero: true,
                   grid: theme.grid,
+                  border: theme.border,
                   ticks: theme.ticks,
                 },
                 x: {
                   grid: { display: false },
+                  border: theme.border,
                   ticks: theme.ticks,
                 },
               },

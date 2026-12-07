@@ -4,7 +4,11 @@ import { useActiveProgram } from '@/hooks/useActiveProgram'
 import { calculateStreak, todayString } from '@/utils/calculations'
 import { countPersonalRecords } from '@/utils/personalRecords'
 
-/** Three lifetime totals under the profile header: workouts logged, current streak, records set. */
+/**
+ * Three lifetime totals under the profile header: workouts logged, current streak, records
+ * set. A `<dl>` on the shared open stat row, so the figures read as a logbook tally rather
+ * than three tiles.
+ */
 export function ProfileStats() {
   const sessions = useWorkoutSessionsStore((s) => s.sessions)
   const activeProgram = useActiveProgram()
@@ -20,13 +24,13 @@ export function ProfileStats() {
   ]
 
   return (
-    <div className="grid grid-cols-3 gap-2.5">
+    <dl className="stat-row grid-cols-3">
       {stats.map((stat) => (
-        <div key={stat.label} className="card p-3 text-center">
-          <div className="text-xl font-semibold text-ink">{stat.value}</div>
-          <div className="text-[11px] text-ink-muted mt-0.5">{stat.label}</div>
+        <div key={stat.label} className="stat">
+          <dt className="stat-label">{stat.label}</dt>
+          <dd className="stat-num">{stat.value}</dd>
         </div>
       ))}
-    </div>
+    </dl>
   )
 }

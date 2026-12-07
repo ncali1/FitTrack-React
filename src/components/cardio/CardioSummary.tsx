@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { HeartPulse } from 'lucide-react'
 import { useCardioStore } from '@/stores/cardio'
 import { useSettingsStore } from '@/stores/settings'
 import { addDays, getWeekStart, todayString } from '@/utils/calculations'
@@ -22,8 +23,8 @@ function friendlyDate(dateStr: string, today: string): string {
 }
 
 /**
- * Progress tab cardio overview: this week's session count, time, and distance next to
- * last week's, plus the most recent sessions (tap to edit).
+ * Progress tab cardio overview: this week's session count, time, and distance as big open
+ * figures with last week's beneath, plus the most recent sessions (tap to edit).
  */
 export function CardioSummary() {
   const sessions = useCardioStore((s) => s.sessions)
@@ -38,9 +39,12 @@ export function CardioSummary() {
 
   if (sessions.length === 0) {
     return (
-      <div className="card-pad text-center py-10">
-        <p className="text-ink font-semibold">No cardio logged yet</p>
-        <p className="text-ink-muted text-sm mt-1">Log a run, ride, or any other session from Train.</p>
+      <div className="border-t border-surface-border pt-6 pb-2 flex items-start gap-4">
+        <HeartPulse size={40} strokeWidth={1.25} className="text-zone flex-none" aria-hidden="true" />
+        <div>
+          <p className="display text-xl text-ink">No cardio logged yet</p>
+          <p className="text-ink-muted text-sm mt-1.5 max-w-[30ch]">Log a run, ride, or any other session from Train.</p>
+        </div>
       </div>
     )
   }
@@ -56,23 +60,20 @@ export function CardioSummary() {
   ]
 
   return (
-    <div className="space-y-3">
-      <div className="card p-3.5">
-        <div className="eyebrow mb-2.5">This week</div>
-        <div className="grid grid-cols-3 gap-2">
-          {stats.map((stat) => (
-            <div key={stat.label} data-testid={`cardio-stat-${stat.label.toLowerCase()}`}>
-              <div className="text-lg font-semibold text-ink whitespace-nowrap">{stat.value}</div>
-              <div className="text-[11px] text-ink-muted">{stat.label}</div>
-              <div className="text-[11px] text-ink-faint mt-0.5 whitespace-nowrap">Last week {stat.previous}</div>
-            </div>
-          ))}
-        </div>
+    <div className="space-y-8">
+      <div className="stat-row grid-cols-3">
+        {stats.map((stat) => (
+          <div key={stat.label} className="stat !flex-col" data-testid={`cardio-stat-${stat.label.toLowerCase()}`}>
+            <div className="stat-label">{stat.label}</div>
+            <div className="stat-num !text-[1.75rem] sm:!text-4xl whitespace-nowrap">{stat.value}</div>
+            <div className="num text-[11px] text-ink-faint whitespace-nowrap">Last week {stat.previous}</div>
+          </div>
+        ))}
       </div>
 
-      <div className="card p-3.5">
-        <div className="text-xs text-ink-muted mb-2.5">Recent</div>
-        <div className="divide-y divide-surface-border">
+      <div>
+        <h3 className="display text-lg text-ink mb-2">Recent</h3>
+        <div className="list-ruled">
           {recent.map((session) => (
             <CardioSessionRow
               key={session.id}

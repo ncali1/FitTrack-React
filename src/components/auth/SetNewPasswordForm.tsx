@@ -39,7 +39,7 @@ export function SetNewPasswordForm({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submit} className="space-y-5">
       <div>
         <label htmlFor="new-password" className="field-label">
           New Password
@@ -80,12 +80,12 @@ export function SetNewPasswordForm({ onDone }: { onDone: () => void }) {
         </div>
       )}
       {successMessage && (
-        <div className="bg-mark-500/10 border border-mark-500/30 rounded-xl p-3">
-          <p className="text-mark-500 text-sm">{successMessage}</p>
-        </div>
+        <p role="status" className="border-l-2 border-mark-500 pl-3 text-mark-500 text-sm">
+          {successMessage}
+        </p>
       )}
 
-      <button type="submit" disabled={submitting} className="btn-primary w-full">
+      <button type="submit" disabled={submitting} className="btn-primary w-full min-h-13 text-base">
         {submitting ? 'Saving…' : 'Set New Password'}
       </button>
     </form>

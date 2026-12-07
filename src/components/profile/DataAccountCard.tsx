@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
+import { ChevronRight } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth'
 import { storageService } from '@/services/storage'
 import { deleteAllCloudData, clearSyncQueue, withSyncPaused } from '@/services/cloudSync'
@@ -12,7 +13,8 @@ import { useStorageProtection } from '@/hooks/useStorageProtection'
 /**
  * Backup, account, and about: export/import, whether the browser is protecting this
  * device's data, cloud sync status, change password, privacy policy, app version, and a
- * full "delete all my data" reset.
+ * full "delete all my data" reset. The reset sits well below the other rows and asks again
+ * before acting, so it can't be reached by a stray tap while scrolling.
  */
 export function DataAccountCard() {
   const cloudEnabled = useAuthStore((s) => s.cloudEnabled)
@@ -64,31 +66,33 @@ export function DataAccountCard() {
   }
 
   return (
-    <div className="card-pad space-y-4">
-      <h3 className="text-ink text-sm">Data &amp; account</h3>
+    <section aria-labelledby="data-account-heading">
+      <h2 id="data-account-heading" className="section-title mb-4">
+        Data &amp; account
+      </h2>
 
-      <div>
+      <div className="border-t border-surface-border pt-4 pb-5">
         <span className="field-label">Backup</span>
         <BackupControls />
       </div>
 
-      <div className="divide-y divide-surface-border">
+      <div className="list-ruled">
         {storage.status === 'protected' && (
-          <div className="flex items-center justify-between py-2.5 first:pt-0">
-            <span className="text-sm text-ink">Device storage</span>
+          <div className="list-row justify-between">
+            <span className="text-base text-ink">Device storage</span>
             <span className="badge-mark">Protected</span>
           </div>
         )}
 
         {storage.status === 'unprotected' && (
-          <div className="py-2.5 first:pt-0">
+          <div className="py-3.5">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm text-ink">Device storage</span>
-              <button onClick={handleProtectStorage} className="btn-ghost !px-3 text-xs">
+              <span className="text-base text-ink">Device storage</span>
+              <button onClick={handleProtectStorage} className="btn-secondary !px-4 text-xs">
                 Protect
               </button>
             </div>
-            <p className="text-xs text-ink-faint mt-1">
+            <p className="text-xs text-ink-muted mt-1.5 max-w-prose">
               Not protected: your browser may clear this app’s data if the device runs low on space or the app goes
               unused. Keep a backup{cloudEnabled && !user ? ' or sign in' : ''}.
             </p>
@@ -96,8 +100,8 @@ export function DataAccountCard() {
         )}
 
         {cloudEnabled && (
-          <div className="flex items-center justify-between py-2.5 first:pt-0">
-            <span className="text-sm text-ink">Cloud sync</span>
+          <div className="list-row justify-between">
+            <span className="text-base text-ink">Cloud sync</span>
             {user ? <span className="badge-mark">Synced</span> : <span className="text-xs text-ink-faint">Not signed in</span>}
           </div>
         )}
@@ -105,10 +109,10 @@ export function DataAccountCard() {
         {cloudEnabled && user && (
           <button
             onClick={() => setShowChangePassword(true)}
-            className="w-full flex items-center justify-between py-2.5 first:pt-0 text-sm text-ink text-left"
+            className="list-row row-press w-full justify-between text-base text-ink text-left"
           >
             Change password
-            <span className="text-ink-faint">›</span>
+            <ChevronRight size={18} strokeWidth={2} className="text-ink-faint" aria-hidden="true" />
           </button>
         )}
 
@@ -116,47 +120,54 @@ export function DataAccountCard() {
           href={`${import.meta.env.BASE_URL}privacy.html`}
           target="_blank"
           rel="noopener"
-          className="flex items-center justify-between py-2.5 first:pt-0 text-sm text-ink"
+          className="list-row row-press justify-between text-base text-ink"
         >
           Privacy policy
-          <span className="text-ink-faint">›</span>
+          <ChevronRight size={18} strokeWidth={2} className="text-ink-faint" aria-hidden="true" />
         </a>
 
-        <div className="flex items-center justify-between py-2.5">
-          <span className="text-sm text-ink">Version</span>
-          <span className="text-xs text-ink-muted">{__APP_VERSION__}</span>
+        <div className="list-row justify-between">
+          <span className="text-base text-ink">Version</span>
+          <span className="num text-sm text-ink-muted">{__APP_VERSION__}</span>
         </div>
       </div>
 
-      {confirmingDelete ? (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 space-y-3">
-          <p className="text-sm text-ink">
-            This permanently deletes every exercise, routine, program, workout, cardio session, and body weight entry on this device
-            {user ? ' and in your cloud account' : ''}. Export a backup first if you might want it back.
-          </p>
-          {deviceOnly && (
-            <p className="text-xs text-ink-muted">
-              You’re signed out, so this only clears this device. Anything already synced to your account stays there
-              and will return when you sign in. To delete it too, sign in first.
+      {/* Set well apart from everything above so the one irreversible action can't be hit by a stray tap. */}
+      <div className="mt-12">
+        {confirmingDelete ? (
+          <div className="border-t-2 border-red-500 pt-4 space-y-3">
+            <p className="text-sm text-ink">
+              This permanently deletes every exercise, routine, program, workout, cardio session, and body weight entry on this device
+              {user ? ' and in your cloud account' : ''}. Export a backup first if you might want it back.
             </p>
-          )}
-          <div className="flex gap-2">
-            <button onClick={handleDeleteAll} disabled={deleting} className="btn-danger flex-1">
-              {deleting ? 'Deleting…' : deviceOnly ? 'Delete from this device' : 'Yes, delete everything'}
-            </button>
-            <button onClick={() => setConfirmingDelete(false)} disabled={deleting} className="btn-ghost flex-1">
-              Cancel
-            </button>
+            {deviceOnly && (
+              <p className="text-xs text-ink-muted">
+                You’re signed out, so this only clears this device. Anything already synced to your account stays there
+                and will return when you sign in. To delete it too, sign in first.
+              </p>
+            )}
+            <div className="flex gap-2 pt-1">
+              <button
+                onClick={handleDeleteAll}
+                disabled={deleting}
+                className="btn-danger flex-1 !bg-red-500 !text-canvas-950 !border-red-500 hover:!bg-red-400"
+              >
+                {deleting ? 'Deleting…' : deviceOnly ? 'Delete from this device' : 'Yes, delete everything'}
+              </button>
+              <button onClick={() => setConfirmingDelete(false)} disabled={deleting} className="btn-secondary flex-1">
+                Cancel
+              </button>
+            </div>
           </div>
-        </div>
-      ) : (
-        <button onClick={() => setConfirmingDelete(true)} className="btn-danger w-full">
-          Delete all my data
-        </button>
-      )}
+        ) : (
+          <button onClick={() => setConfirmingDelete(true)} className="btn-danger w-full">
+            Delete all my data
+          </button>
+        )}
+      </div>
 
       {showChangePassword &&
         createPortal(<ChangePasswordModal onClose={() => setShowChangePassword(false)} />, document.body)}
-    </div>
+    </section>
   )
 }

@@ -21,6 +21,11 @@ export interface ChecklistItem {
  * Renders a list of ChecklistItem rows, each showing the exercise name, targets,
  * completion state, and logged performance summary (weight shown in the user's
  * preferred unit).
+ *
+ * Open ruled rows, not cards: a done exercise is stamped in yellow (`mark`: tick and number)
+ * with its name dimmed rather than struck through, which stays readable in condensed caps;
+ * the first one still to do is the current one, lit with a zone tint and a zone-coloured
+ * number, so the eye lands on what's next.
  */
 export function ChecklistItems({
   items,
@@ -35,78 +40,94 @@ export function ChecklistItems({
     return <div className="text-center py-10 text-ink-muted text-sm">No exercises assigned for this day.</div>
   }
 
-  return (
-    <ol className="border-y border-surface-border divide-y divide-surface-border">
-      {items.map((item, index) => (
-        <li key={item.exerciseId} className="flex items-start gap-3 py-3.5">
-          <span className="num text-xs text-ink-faint w-5 pt-1.5">{String(index + 1).padStart(2, '0')}</span>
-          {/* Checkbox */}
-          <button
-            id={`exercise-${item.exerciseId}`}
-            type="button"
-            role="checkbox"
-            aria-checked={item.completed}
-            onClick={() => onToggle(item.exerciseId, !item.completed)}
-            className={
-              item.completed
-                ? 'order-last w-8 h-8 rounded-sm border-2 flex items-center justify-center flex-shrink-0 transition-colors bg-mark-500 border-mark-500 text-canvas-950'
-                : 'order-last w-8 h-8 rounded-sm border-2 flex items-center justify-center flex-shrink-0 transition-colors border-ink-faint hover:border-ink'
-            }
-          >
-            {item.completed && (
-              <svg
-                key={item.performance?.timestamp ?? 'checked'}
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="square"
-                strokeLinejoin="miter"
-                className="animate-check-bounce"
-              >
-                <path d="m5 12 5 5L19 8" />
-              </svg>
-            )}
-          </button>
+  const currentIndex = items.findIndex((item) => !item.completed)
 
-          {/* Exercise info */}
-          <label
-            htmlFor={`exercise-${item.exerciseId}`}
-            className="flex-1 cursor-pointer"
-            onClick={() => onToggle(item.exerciseId, !item.completed)}
+  return (
+    <ol className="list-ruled">
+      {items.map((item, index) => {
+        const isCurrent = index === currentIndex
+        return (
+          <li
+            key={item.exerciseId}
+            className={`relative flex items-start gap-3 py-4 -mx-3 px-3 transition-colors duration-200 ${isCurrent ? 'bg-zone/10' : ''}`}
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className={`font-semibold ${item.completed ? 'line-through decoration-mark-500 decoration-2 text-ink-faint' : 'text-ink'}`}>
+            <span
+              className={`num text-sm w-7 pt-1.5 text-right flex-none ${
+                item.completed ? 'text-mark-500' : isCurrent ? 'text-zone' : 'text-ink-faint'
+              }`}
+            >
+              {String(index + 1).padStart(2, '0')}
+            </span>
+            {/* Checkbox */}
+            <button
+              id={`exercise-${item.exerciseId}`}
+              type="button"
+              role="checkbox"
+              aria-checked={item.completed}
+              onClick={() => onToggle(item.exerciseId, !item.completed)}
+              className={
+                item.completed
+                  ? 'order-last w-11 h-11 rounded-sm border-2 flex items-center justify-center flex-shrink-0 transition-colors bg-mark-500 border-mark-500 text-canvas-950'
+                  : `order-last w-11 h-11 rounded-sm border-2 flex items-center justify-center flex-shrink-0 transition-colors hover:border-ink ${isCurrent ? 'border-ink-muted' : 'border-surface-border'}`
+              }
+            >
+              {item.completed && (
+                <svg
+                  key={item.performance?.timestamp ?? 'checked'}
+                  viewBox="0 0 24 24"
+                  width="22"
+                  height="22"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="square"
+                  strokeLinejoin="miter"
+                  className="animate-check-bounce"
+                >
+                  <path d="m5 12 5 5L19 8" />
+                </svg>
+              )}
+            </button>
+
+            {/* Exercise info */}
+            <label
+              htmlFor={`exercise-${item.exerciseId}`}
+              className="flex-1 min-w-0 cursor-pointer"
+              onClick={() => onToggle(item.exerciseId, !item.completed)}
+            >
+              <span
+                className={`display block text-2xl text-balance transition-colors ${
+                  item.completed ? 'text-ink-muted' : 'text-ink'
+                }`}
+              >
                 {item.exerciseName}
               </span>
-            </div>
-            <div className="text-xs text-ink-muted mt-1">
-              <span className="num">
-                {item.targetSets}×{item.targetReps}
-              </span>
-              {item.targetMuscleGroups.length > 0 && <span className="ml-1">· {item.targetMuscleGroups.join(', ')}</span>}
-            </div>
-            {item.notes && <div className="text-xs text-ink-faint mt-1 line-clamp-1">{item.notes}</div>}
-            {/* Logged performance summary */}
-            {item.completed && item.performance && (
-              <div className="text-xs text-mark-500 mt-1.5 flex items-center gap-1.5 flex-wrap">
-                <span className="num">
-                  {item.performance.actualSets} sets × {item.performance.actualReps} reps
-                  {item.performance.weight != null && (
-                    <> @ {formatWeight(item.performance.weight, weightUnit)}{weightUnit}</>
-                  )}{' '}
-                  · {item.performance.difficultyLevel}
-                  {item.performance.rpe != null && <> · RPE {item.performance.rpe}</>}
+              <div className="text-xs text-ink-muted mt-1.5">
+                <span className="num text-sm text-ink">
+                  {item.targetSets}×{item.targetReps}
                 </span>
-                {(item.isWeightPR || item.isRepsPR) && <span className="badge-mark">PR</span>}
-                {item.performance.isWarmup && <span className="badge-muted">Warm-up</span>}
+                {item.targetMuscleGroups.length > 0 && <span className="ml-1">· {item.targetMuscleGroups.join(', ')}</span>}
               </div>
-            )}
-          </label>
-        </li>
-      ))}
+              {item.notes && <div className="text-xs text-ink-faint mt-1 line-clamp-1">{item.notes}</div>}
+              {/* Logged performance summary */}
+              {item.completed && item.performance && (
+                <div className="text-xs text-mark-500 mt-2 flex items-center gap-1.5 flex-wrap">
+                  <span className="num">
+                    {item.performance.actualSets} sets × {item.performance.actualReps} reps
+                    {item.performance.weight != null && (
+                      <> @ {formatWeight(item.performance.weight, weightUnit)}{weightUnit}</>
+                    )}{' '}
+                    · {item.performance.difficultyLevel}
+                    {item.performance.rpe != null && <> · RPE {item.performance.rpe}</>}
+                  </span>
+                  {(item.isWeightPR || item.isRepsPR) && <span className="badge-mark">PR</span>}
+                  {item.performance.isWarmup && <span className="badge-muted">Warm-up</span>}
+                </div>
+              )}
+            </label>
+          </li>
+        )
+      })}
     </ol>
   )
 }

@@ -10,7 +10,7 @@ import {
   Tooltip,
   Legend,
 } from 'chart.js'
-import { chartTheme } from './chartTheme'
+import { chartTheme, emphasisePoints } from './chartTheme'
 
 Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Filler, Tooltip, Legend)
 
@@ -20,27 +20,32 @@ interface WeeklyDataPoint {
   averageReps: number
 }
 
-/** Renders a Chart.js line chart of average reps per week for the selected exercise. */
+/**
+ * Renders a Chart.js line chart of average reps per week for the selected exercise, with the
+ * best week marked in yellow and the latest in green.
+ */
 export function RepsChart({ data, exerciseName }: { data: WeeklyDataPoint[]; exerciseName: string }) {
   const theme = chartTheme()
+  const values = data.map((d) => d.averageReps)
   return (
     <div className="card-pad">
-      <h3 className="eyebrow mb-4">Reps Over Time</h3>
+      <h3 className="display text-lg text-ink mb-4">Reps Over Time</h3>
       {data.length === 0 ? (
-        <div className="flex items-center justify-center py-12 text-ink-faint text-sm">No data available</div>
+        <p className="py-8 text-ink-faint text-sm">No data available</p>
       ) : (
-        <div className="relative h-64">
+        <div className="relative h-52">
           <Line
             data={{
               labels: data.map((d) => d.weekLabel),
               datasets: [
                 {
                   label: `${exerciseName} - Reps`,
-                  data: data.map((d) => d.averageReps),
+                  data: values,
                   borderColor: theme.line,
                   backgroundColor: theme.fill,
                   ...theme.point,
-                  borderWidth: 2,
+                  ...emphasisePoints(values, theme, { markBest: true }),
+                  borderWidth: theme.lineWidth,
                   tension: theme.tension,
                   fill: true,
                 },
@@ -60,10 +65,12 @@ export function RepsChart({ data, exerciseName }: { data: WeeklyDataPoint[]; exe
                 y: {
                   beginAtZero: true,
                   grid: theme.grid,
+                  border: theme.border,
                   ticks: theme.ticks,
                 },
                 x: {
                   grid: { display: false },
+                  border: theme.border,
                   ticks: theme.ticks,
                 },
               },

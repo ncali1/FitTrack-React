@@ -6,7 +6,10 @@ import { CARDIO_TYPES, formatDistance, formatDuration, formatPace } from '@/util
 import type { CardioSession } from '@/types'
 import { CardioForm } from './CardioForm'
 
-/** One cardio session as a tappable summary row, optionally labelled with its date. */
+/**
+ * One cardio session as a tappable ruled-list row, optionally labelled with its date: the
+ * type in condensed caps, the numbers in mono. Place it inside a `list-ruled` container.
+ */
 export function CardioSessionRow({
   session,
   dateLabel,
@@ -27,20 +30,18 @@ export function CardioSessionRow({
   return (
     <button
       onClick={onClick}
-      className="w-full flex items-center gap-3 py-2.5 first:pt-0 last:pb-0 text-left"
+      className="list-row row-press w-full text-left"
       aria-label={`Edit ${CARDIO_TYPES[session.type].label} cardio`}
     >
-      <div className="w-[34px] h-[34px] rounded-sm border border-surface-border flex items-center justify-center flex-none">
-        <HeartPulse size={16} strokeWidth={2} className="text-red-400" />
-      </div>
+      <HeartPulse size={20} strokeWidth={2} className="text-ink-muted flex-none" aria-hidden="true" />
       <div className="flex-1 min-w-0">
-        <div className="text-sm font-medium text-ink">{CARDIO_TYPES[session.type].label}</div>
-        <div className="text-xs text-ink-muted truncate">{details.join(' · ')}</div>
+        <div className="display text-lg text-ink">{CARDIO_TYPES[session.type].label}</div>
+        <div className="num text-xs text-ink-muted truncate mt-0.5">{details.join(' · ')}</div>
       </div>
       {(dateLabel || session.avgHeartRate) && (
         <div className="text-right flex-none">
-          {dateLabel && <div className="text-xs text-ink-muted">{dateLabel}</div>}
-          {session.avgHeartRate && <div className="text-xs text-ink-faint">{session.avgHeartRate} bpm</div>}
+          {dateLabel && <div className="eyebrow">{dateLabel}</div>}
+          {session.avgHeartRate && <div className="num text-xs text-ink-faint mt-0.5">{session.avgHeartRate} bpm</div>}
         </div>
       )}
     </button>
@@ -59,19 +60,19 @@ export function CardioDayCard({ date }: { date: string }) {
   const [editing, setEditing] = useState<CardioSession | 'new' | null>(null)
 
   return (
-    <div className="card-pad space-y-3">
-      <div className="flex items-center justify-between">
-        <h3 className="text-ink text-sm">Cardio</h3>
-        <button onClick={() => setEditing('new')} className="btn-ghost !px-2.5 !py-1 text-xs">
-          <Plus size={14} strokeWidth={2.5} />
+    <section>
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <h3 className="section-title">Cardio</h3>
+        <button onClick={() => setEditing('new')} className="btn-ghost !text-accent-400 !px-2">
+          <Plus size={16} strokeWidth={2.5} />
           Log cardio
         </button>
       </div>
 
       {daySessions.length === 0 ? (
-        <p className="text-xs text-ink-faint">No cardio logged for this day.</p>
+        <p className="border-t border-surface-border pt-3.5 text-sm text-ink-muted">No cardio logged for this day.</p>
       ) : (
-        <div className="divide-y divide-surface-border">
+        <div className="list-ruled">
           {daySessions.map((session) => (
             <CardioSessionRow key={session.id} session={session} onClick={() => setEditing(session)} />
           ))}
@@ -85,6 +86,6 @@ export function CardioDayCard({ date }: { date: string }) {
           onClose={() => setEditing(null)}
         />
       )}
-    </div>
+    </section>
   )
 }

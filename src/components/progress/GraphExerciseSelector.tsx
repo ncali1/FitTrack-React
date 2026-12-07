@@ -17,7 +17,7 @@ export function GraphExerciseSelector({
   }
 
   return (
-    <select value={value ?? ''} onChange={handleChange} className="field-input">
+    <select value={value ?? ''} onChange={handleChange} className="field-input min-h-11">
       <option value="">-- Select an exercise --</option>
       {exercises.map((exercise) => (
         <option key={exercise.id} value={exercise.id}>

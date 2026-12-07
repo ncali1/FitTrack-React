@@ -17,9 +17,9 @@ export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
       }}
     >
       <div className="modal-panel">
-        <div className="p-6">
-          <div className="section-header mb-5">
-            <h2 className="text-ink">Change Password</h2>
+        <div className="p-6 pb-8">
+          <div className="section-header mb-6">
+            <h2 className="section-title text-2xl">Change Password</h2>
             <button onClick={onClose} className="btn-icon" aria-label="Close">
               <X size={18} strokeWidth={2} />
             </button>

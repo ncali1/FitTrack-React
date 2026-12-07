@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import type { Exercise } from '@/types'
 
 /**
@@ -8,6 +8,9 @@ import type { Exercise } from '@/types'
  * one superset (logged back-to-back with no rest between members — only after the whole
  * group). Everything starts as its own singleton group, so skipping this entirely and
  * hitting "Start session" reproduces today's plain one-at-a-time behavior exactly.
+ *
+ * Laid out as a ruled list of tick rows rather than chips, so long exercise names stay on
+ * one readable line and a formed superset reads as one bracketed row.
  */
 export function SessionGroupPicker({
   exercises,
@@ -57,47 +60,55 @@ export function SessionGroupPicker({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-ink">Organize your session</h3>
-          <p className="text-ink-muted text-xs mt-0.5">
+          <h3 className="display text-4xl leading-[0.9] text-ink">Organize your session</h3>
+          <p className="text-ink-muted text-sm mt-2">
             Optionally group exercises into supersets — logged back-to-back, resting only after the group.
           </p>
         </div>
-        <button onClick={onCancel} className="btn-icon flex-none" aria-label="Cancel">
-          <X size={18} strokeWidth={2} />
+        <button onClick={onCancel} className="btn-icon flex-none -mr-2" aria-label="Cancel">
+          <X size={20} strokeWidth={2} />
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <ul className="list-ruled">
         {groups.map((group, i) =>
           group.length === 1 ? (
-            <button
-              key={group[0]!.id}
-              onClick={() => toggleSelect(group[0]!.id)}
-              aria-pressed={selected.has(group[0]!.id)}
-              className={
-                selected.has(group[0]!.id)
-                  ? 'px-3.5 py-2 rounded-xl text-sm bg-accent-500/15 border border-accent text-ink'
-                  : 'px-3.5 py-2 rounded-xl text-sm bg-surface border border-surface-border text-ink'
-              }
-            >
-              {group[0]!.name}
-            </button>
+            <li key={group[0]!.id}>
+              <button
+                onClick={() => toggleSelect(group[0]!.id)}
+                aria-pressed={selected.has(group[0]!.id)}
+                className="list-row row-press w-full text-left"
+              >
+                <span
+                  className={
+                    selected.has(group[0]!.id)
+                      ? 'w-6 h-6 flex-none rounded-sm border-2 border-accent-500 bg-accent-500 text-canvas-950 flex items-center justify-center transition-colors'
+                      : 'w-6 h-6 flex-none rounded-sm border-2 border-surface-border transition-colors'
+                  }
+                  aria-hidden="true"
+                >
+                  {selected.has(group[0]!.id) && <Check size={14} strokeWidth={3} />}
+                </span>
+                <span className="display text-xl text-ink flex-1 min-w-0">{group[0]!.name}</span>
+              </button>
+            </li>
           ) : (
-            <div key={`group-${i}`} className="w-full card p-3 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wide text-accent-400">Superset</span>
-                <button onClick={() => ungroup(group)} className="btn-ghost !px-2 !py-1 text-xs">
+            <li key={`group-${i}`} className="relative py-3.5 pl-4">
+              <span className="absolute left-0 top-3.5 bottom-3.5 w-[3px] bg-zone" aria-hidden="true" />
+              <div className="flex items-center justify-between gap-3">
+                <span className="eyebrow text-zone">Superset</span>
+                <button onClick={() => ungroup(group)} className="btn-ghost -mr-3 text-xs">
                   Ungroup
                 </button>
               </div>
-              <p className="text-sm text-ink">{group.map((ex) => ex.name).join(' + ')}</p>
-            </div>
+              <p className="display text-xl text-ink">{group.map((ex) => ex.name).join(' + ')}</p>
+            </li>
           )
         )}
-      </div>
+      </ul>
 
       {selected.size >= 2 && (
         <button className="btn-secondary w-full" onClick={groupSelected}>
@@ -105,7 +116,7 @@ export function SessionGroupPicker({
         </button>
       )}
 
-      <button className="btn-primary w-full" onClick={() => onStart(groups)}>
+      <button className="btn-primary w-full min-h-14 text-base" onClick={() => onStart(groups)}>
         Start session
       </button>
     </div>

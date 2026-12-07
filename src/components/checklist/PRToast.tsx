@@ -9,6 +9,10 @@ const DISMISS_DELAY_MS = 3200
  * there's a message to show, keyed by an id that changes on every new PR (not just the
  * message text, which two different PRs can share) — so each one gets a fresh
  * celebrate-in animation via remount.
+ *
+ * A solid slab of the yellow `mark` colour — the one place the app fills a whole strip
+ * with it — so a record reads as an event at a glance, without confetti or motion beyond
+ * the short entrance.
  */
 export function PRToast({ message, onDismissed }: { message: string; onDismissed: () => void }) {
   useEffect(() => {
@@ -17,12 +21,15 @@ export function PRToast({ message, onDismissed }: { message: string; onDismissed
   }, [onDismissed])
 
   return (
-    <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 w-full max-w-sm pwa-safe-top animate-celebrate-in">
-      <div className="bg-canvas border border-mark-500 border-l-4 rounded-sm p-4 flex items-center gap-3">
-        <Trophy size={22} strokeWidth={2} className="text-mark-500 flex-shrink-0" aria-hidden="true" />
-        <div>
-          <p className="display text-lg text-mark-500">New personal record</p>
-          <p className="text-xs text-ink-muted mt-0.5">{message}</p>
+    <div
+      className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 w-full max-w-sm pwa-safe-top animate-celebrate-in"
+      role="status"
+    >
+      <div className="bg-mark-500 text-canvas-950 rounded-sm px-4 py-3.5 flex items-center gap-3.5">
+        <Trophy size={30} strokeWidth={2.25} className="flex-shrink-0" aria-hidden="true" />
+        <div className="min-w-0">
+          <p className="display text-2xl leading-none">New personal record</p>
+          <p className="text-sm font-medium mt-1 opacity-80">{message}</p>
         </div>
       </div>
     </div>

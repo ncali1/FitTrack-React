@@ -8,9 +8,11 @@ import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal'
 import { reportSignOutFailure } from '@/components/auth/reportSignOutFailure'
 import { SettingsPage } from '@/components/settings/SettingsPage'
 import { TABS } from './tabs'
+import { BrandLogo } from './BrandLogo'
 
 /**
- * Sticky top header: the wordmark over a heavy rule, like the head of a log page, and on
+ * Sticky top header: the logo on a translucent bar that lets the zone's light show
+ * through (blurred so content scrolling under it stays out of the way), and on
  * sm+ viewports an underlined desktop tab row. On mobile the primary navigation instead lives in BottomNav. The settings gear
  * always opens SettingsPage regardless of auth state, since those are local device
  * preferences. When cloud sync is configured and the user is signed in, also shows an
@@ -42,13 +44,11 @@ export function TopBar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 pwa-safe-top bg-canvas border-b-2 border-ink">
+    <header className="sticky top-0 z-40 pwa-safe-top bg-canvas/70 backdrop-blur-md">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-14 gap-3">
           {/* Brand */}
-          <span className="display text-2xl text-ink flex-shrink-0">
-            Fit<span className="text-accent-500">Track</span>
-          </span>
+          <BrandLogo className="flex-shrink-0" />
 
           {/* Desktop nav — min-w-0 lets it shrink instead of overflowing onto neighbors;
               overflow-x-auto is a safety net so a future tab addition scrolls instead of clipping */}
@@ -60,7 +60,7 @@ export function TopBar() {
                 aria-current={activeTab === tab.id ? 'page' : undefined}
                 className={
                   activeTab === tab.id
-                    ? 'h-14 px-3 font-mono text-xs font-semibold uppercase tracking-[0.12em] whitespace-nowrap border-b-2 border-accent-500 text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400'
+                    ? 'h-14 px-3 font-mono text-xs font-semibold uppercase tracking-[0.12em] whitespace-nowrap border-b-2 border-zone text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400'
                     : 'h-14 px-3 font-mono text-xs font-semibold uppercase tracking-[0.12em] whitespace-nowrap border-b-2 border-transparent text-ink-muted hover:text-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400'
                 }
               >
