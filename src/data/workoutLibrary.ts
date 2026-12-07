@@ -1,4 +1,5 @@
 import type { MovementPattern } from '@/utils/muscleRegions'
+import type { ExerciseMove } from '@/utils/exercisePoses'
 
 /**
  * Curated catalog of common exercises for the Workout Library — a browsable "starter
@@ -14,7 +15,11 @@ export interface LibraryWorkout {
   targetSets: number
   targetReps: number
   targetMuscleGroups: string[]
+  /** Drives the 2D diagram's animation and groups like-for-like swaps. */
   movementPattern: MovementPattern
+  /** The 3D figure's movement, drawn for this exercise. Bodyweight core moves without one
+   *  use their movement pattern, which already shows them as they are done. */
+  figureMove?: ExerciseMove
 }
 
 export const WORKOUT_LIBRARY: LibraryWorkout[] = [
@@ -26,6 +31,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 8,
     targetMuscleGroups: ['Chest', 'Triceps', 'Shoulders'],
     movementPattern: 'press',
+    figureMove: 'benchPress',
   },
   {
     id: 'incline-dumbbell-press',
@@ -35,6 +41,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 10,
     targetMuscleGroups: ['Chest', 'Shoulders', 'Triceps'],
     movementPattern: 'press',
+    figureMove: 'inclinePress',
   },
   {
     id: 'push-up',
@@ -44,6 +51,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 15,
     targetMuscleGroups: ['Chest', 'Triceps', 'Core'],
     movementPattern: 'press',
+    figureMove: 'pushUp',
   },
   {
     id: 'overhead-press',
@@ -53,6 +61,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 8,
     targetMuscleGroups: ['Shoulders', 'Triceps'],
     movementPattern: 'press',
+    figureMove: 'overheadPress',
   },
   {
     id: 'lateral-raise',
@@ -62,6 +71,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 15,
     targetMuscleGroups: ['Shoulders'],
     movementPattern: 'raise',
+    figureMove: 'lateralRaise',
   },
   {
     id: 'pull-up',
@@ -71,6 +81,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 8,
     targetMuscleGroups: ['Back', 'Biceps', 'Forearms'],
     movementPattern: 'row',
+    figureMove: 'pullUp',
   },
   {
     id: 'bent-over-row',
@@ -80,6 +91,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 10,
     targetMuscleGroups: ['Back', 'Biceps'],
     movementPattern: 'row',
+    figureMove: 'barbellRow',
   },
   {
     id: 'lat-pulldown',
@@ -89,6 +101,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 12,
     targetMuscleGroups: ['Back', 'Biceps'],
     movementPattern: 'row',
+    figureMove: 'latPulldown',
   },
   {
     id: 'deadlift',
@@ -98,6 +111,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 5,
     targetMuscleGroups: ['Back', 'Hamstrings', 'Glutes', 'Forearms'],
     movementPattern: 'lean',
+    figureMove: 'deadlift',
   },
   {
     id: 'barbell-curl',
@@ -107,6 +121,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 12,
     targetMuscleGroups: ['Biceps'],
     movementPattern: 'curl',
+    figureMove: 'barbellCurl',
   },
   {
     id: 'hammer-curl',
@@ -116,6 +131,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 12,
     targetMuscleGroups: ['Biceps', 'Forearms'],
     movementPattern: 'curl',
+    figureMove: 'hammerCurl',
   },
   {
     id: 'tricep-dip',
@@ -125,6 +141,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 12,
     targetMuscleGroups: ['Triceps', 'Chest'],
     movementPattern: 'press',
+    figureMove: 'dip',
   },
   {
     id: 'tricep-pushdown',
@@ -134,6 +151,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 15,
     targetMuscleGroups: ['Triceps'],
     movementPattern: 'curl',
+    figureMove: 'tricepPushdown',
   },
   {
     id: 'back-squat',
@@ -143,6 +161,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 8,
     targetMuscleGroups: ['Quadriceps', 'Glutes', 'Core'],
     movementPattern: 'bob',
+    figureMove: 'backSquat',
   },
   {
     id: 'leg-press',
@@ -152,6 +171,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 10,
     targetMuscleGroups: ['Quadriceps', 'Hamstrings', 'Glutes'],
     movementPattern: 'bob',
+    figureMove: 'legPress',
   },
   {
     id: 'walking-lunge',
@@ -161,6 +181,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 12,
     targetMuscleGroups: ['Quadriceps', 'Glutes', 'Hamstrings'],
     movementPattern: 'bob',
+    figureMove: 'walkingLunge',
   },
   {
     id: 'romanian-deadlift',
@@ -170,6 +191,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 10,
     targetMuscleGroups: ['Hamstrings', 'Glutes', 'Back'],
     movementPattern: 'lean',
+    figureMove: 'romanianDeadlift',
   },
   {
     id: 'hip-thrust',
@@ -179,6 +201,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 10,
     targetMuscleGroups: ['Glutes', 'Hamstrings'],
     movementPattern: 'bridge',
+    figureMove: 'hipThrust',
   },
   {
     id: 'box-jump',
@@ -188,6 +211,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 8,
     targetMuscleGroups: ['Legs', 'Core'],
     movementPattern: 'bob',
+    figureMove: 'boxJump',
   },
   {
     id: 'standing-calf-raise',
@@ -197,6 +221,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 15,
     targetMuscleGroups: ['Calves'],
     movementPattern: 'rise',
+    figureMove: 'standingCalfRaise',
   },
   {
     id: 'plank',
@@ -224,6 +249,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 15,
     targetMuscleGroups: ['Forearms'],
     movementPattern: 'curl',
+    figureMove: 'wristCurl',
   },
   {
     id: 'dumbbell-bench-press',
@@ -233,6 +259,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 10,
     targetMuscleGroups: ['Chest', 'Triceps', 'Shoulders'],
     movementPattern: 'press',
+    figureMove: 'dumbbellBenchPress',
   },
   {
     id: 'dumbbell-fly',
@@ -242,6 +269,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 12,
     targetMuscleGroups: ['Chest'],
     movementPattern: 'raise',
+    figureMove: 'dumbbellFly',
   },
   {
     id: 'cable-fly',
@@ -251,6 +279,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 12,
     targetMuscleGroups: ['Chest'],
     movementPattern: 'raise',
+    figureMove: 'cableFly',
   },
   {
     id: 'close-grip-bench-press',
@@ -260,6 +289,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 8,
     targetMuscleGroups: ['Triceps', 'Chest'],
     movementPattern: 'press',
+    figureMove: 'closeGripBench',
   },
   {
     id: 'chin-up',
@@ -269,6 +299,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 8,
     targetMuscleGroups: ['Back', 'Biceps'],
     movementPattern: 'row',
+    figureMove: 'chinUp',
   },
   {
     id: 'seated-cable-row',
@@ -278,6 +309,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 10,
     targetMuscleGroups: ['Back', 'Biceps'],
     movementPattern: 'row',
+    figureMove: 'seatedCableRow',
   },
   {
     id: 'single-arm-dumbbell-row',
@@ -287,6 +319,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 10,
     targetMuscleGroups: ['Back', 'Biceps'],
     movementPattern: 'row',
+    figureMove: 'singleArmRow',
   },
   {
     id: 'chest-supported-row',
@@ -296,6 +329,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 10,
     targetMuscleGroups: ['Back', 'Biceps'],
     movementPattern: 'row',
+    figureMove: 'chestSupportedRow',
   },
   {
     id: 'dumbbell-shoulder-press',
@@ -305,6 +339,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 10,
     targetMuscleGroups: ['Shoulders', 'Triceps'],
     movementPattern: 'press',
+    figureMove: 'dumbbellShoulderPress',
   },
   {
     id: 'rear-delt-fly',
@@ -314,6 +349,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 15,
     targetMuscleGroups: ['Shoulders', 'Back'],
     movementPattern: 'raise',
+    figureMove: 'rearDeltFly',
   },
   {
     id: 'face-pull',
@@ -323,6 +359,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 15,
     targetMuscleGroups: ['Shoulders', 'Back'],
     movementPattern: 'row',
+    figureMove: 'facePull',
   },
   {
     id: 'dumbbell-curl',
@@ -332,6 +369,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 12,
     targetMuscleGroups: ['Biceps'],
     movementPattern: 'curl',
+    figureMove: 'dumbbellCurl',
   },
   {
     id: 'preacher-curl',
@@ -341,6 +379,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 10,
     targetMuscleGroups: ['Biceps'],
     movementPattern: 'curl',
+    figureMove: 'preacherCurl',
   },
   {
     id: 'cable-curl',
@@ -350,6 +389,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 12,
     targetMuscleGroups: ['Biceps'],
     movementPattern: 'curl',
+    figureMove: 'cableCurl',
   },
   {
     id: 'skull-crusher',
@@ -359,6 +399,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 10,
     targetMuscleGroups: ['Triceps'],
     movementPattern: 'curl',
+    figureMove: 'skullCrusher',
   },
   {
     id: 'overhead-tricep-extension',
@@ -368,6 +409,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 12,
     targetMuscleGroups: ['Triceps'],
     movementPattern: 'curl',
+    figureMove: 'overheadExtension',
   },
   {
     id: 'reverse-curl',
@@ -377,6 +419,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 12,
     targetMuscleGroups: ['Forearms', 'Biceps'],
     movementPattern: 'curl',
+    figureMove: 'reverseCurl',
   },
   {
     id: 'farmers-carry',
@@ -386,6 +429,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 1,
     targetMuscleGroups: ['Forearms', 'Core'],
     movementPattern: 'carry',
+    figureMove: 'farmersCarry',
   },
   {
     id: 'front-squat',
@@ -395,6 +439,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 6,
     targetMuscleGroups: ['Quadriceps', 'Glutes', 'Core'],
     movementPattern: 'bob',
+    figureMove: 'frontSquat',
   },
   {
     id: 'goblet-squat',
@@ -404,6 +449,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 12,
     targetMuscleGroups: ['Quadriceps', 'Glutes'],
     movementPattern: 'bob',
+    figureMove: 'gobletSquat',
   },
   {
     id: 'bulgarian-split-squat',
@@ -413,6 +459,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 10,
     targetMuscleGroups: ['Quadriceps', 'Glutes'],
     movementPattern: 'bob',
+    figureMove: 'bulgarianSplitSquat',
   },
   {
     id: 'leg-extension',
@@ -422,6 +469,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 12,
     targetMuscleGroups: ['Quadriceps'],
     movementPattern: 'raise',
+    figureMove: 'legExtension',
   },
   {
     id: 'leg-curl',
@@ -431,6 +479,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 12,
     targetMuscleGroups: ['Hamstrings'],
     movementPattern: 'curl',
+    figureMove: 'legCurl',
   },
   {
     id: 'good-morning',
@@ -440,6 +489,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 10,
     targetMuscleGroups: ['Hamstrings', 'Glutes', 'Back'],
     movementPattern: 'lean',
+    figureMove: 'goodMorning',
   },
   {
     id: 'glute-bridge',
@@ -458,6 +508,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 15,
     targetMuscleGroups: ['Calves'],
     movementPattern: 'rise',
+    figureMove: 'seatedCalfRaise',
   },
   {
     id: 'hanging-leg-raise',
@@ -467,6 +518,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 12,
     targetMuscleGroups: ['Core'],
     movementPattern: 'raise',
+    figureMove: 'hangingLegRaise',
   },
   {
     id: 'cable-crunch',
@@ -512,5 +564,6 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     targetReps: 12,
     targetMuscleGroups: ['Calves'],
     movementPattern: 'rise',
+    figureMove: 'singleLegCalfRaise',
   },
 ]

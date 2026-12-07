@@ -1,9 +1,13 @@
 import * as THREE from 'three'
-import { activeRegionsFor } from '@/utils/muscleRegions'
+import { REGION_IDS, activeRegionsFor } from '@/utils/muscleRegions'
 import type { RegionId } from '@/utils/muscleRegions'
-import { poseAt, viewAngle } from '@/utils/exercisePoses'
+import { poseAt, stagingFor, viewAngle } from '@/utils/exercisePoses'
+import type { Frame } from '@/utils/exercisePoses'
 import type { FigurePose, Joint } from '@/utils/exercisePoses'
-import { BONE_FOR_JOINT, JOINT_ORDER, PARENT_JOINT, regionForVertex } from '@/utils/figureRig'
+import { BONE_FOR_JOINT, JOINT_ORDER, PARENT_JOINT } from '@/utils/figureRig'
+import { createArmReach } from './armReach'
+import { createEquipment } from './figureProps'
+import type { Equipment } from './figureProps'
 
 /** Reads a theme colour token — WebGL materials can't use Tailwind classes. */
 function themeColor(token: string): THREE.Color {
@@ -18,49 +22,26 @@ const ARMS_DOWN: Partial<Record<Joint, THREE.Quaternion>> = {
   elbowL: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2),
   shoulderR: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2),
   elbowR: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2),
+  wristL: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2),
+  wristR: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2),
 }
 
 /**
  * Paints each vertex of the character by the muscle region it belongs to, so the
- * targeted muscles show in the highlight colour and move with the skin. Runs once on the
- * rest pose, before any bone is moved.
+ * targeted muscles show in the highlight colour and move with the skin. The regions are
+ * stored in the model itself (`_MUSCLE_REGION`, painted to anatomy in Blender by
+ * scripts/paint-muscle-map.py) rather than worked out from the skeleton here, which could
+ * only cut the body into bands along each bone.
  */
 function paintMuscles(mesh: THREE.SkinnedMesh, active: Set<RegionId>, body: THREE.Color, muscle: THREE.Color) {
-  const { geometry, skeleton } = mesh
-  const position = geometry.getAttribute('position')
-  const skinIndex = geometry.getAttribute('skinIndex')
-  const skinWeight = geometry.getAttribute('skinWeight')
-  const jointPositions = skeleton.bones.map((bone) => bone.getWorldPosition(new THREE.Vector3()))
-  // Where each bone ends: its first child bone's joint, if it has one.
-  const childJointPositions = skeleton.bones.map((bone) => {
-    const child = bone.children.find((c): c is THREE.Bone => c instanceof THREE.Bone)
-    return child ? child.getWorldPosition(new THREE.Vector3()) : null
-  })
-
-  const colors = new Float32Array(position.count * 3)
-  const p = new THREE.Vector3()
-  const onBone = new THREE.Vector3()
-  const segment = new THREE.Line3()
-  for (let i = 0; i < position.count; i++) {
-    let strongest = 0
-    for (let k = 1; k < 4; k++) {
-      if (skinWeight.getComponent(i, k) > skinWeight.getComponent(i, strongest)) strongest = k
-    }
-    const boneIndex = skinIndex.getComponent(i, strongest)
-    // Through the skeleton, not just matrixWorld: the GLB's positions are quantized, and
-    // for a skinned mesh the dequantizing scale lives in the bind matrices.
-    mesh.applyBoneTransform(i, p.fromBufferAttribute(position, i)).applyMatrix4(mesh.matrixWorld)
-    const joint = jointPositions[boneIndex]
-    const childJoint = childJointPositions[boneIndex]
-    // Front/back relative to the bone's own axis, so it holds for any limb direction.
-    if (childJoint) segment.set(joint, childJoint).closestPointToPoint(p, true, onBone)
-    else onBone.copy(joint)
-    const region = regionForVertex(
-      skeleton.bones[boneIndex].name,
-      p.z > onBone.z,
-      onBone.distanceTo(joint),
-      childJoint ? p.distanceTo(childJoint) : Infinity
-    )
+  const { geometry } = mesh
+  const count = geometry.getAttribute('position').count
+  // GLTFLoader lower-cases custom attribute names.
+  const regions = geometry.getAttribute('_muscle_region')
+  if (!regions) console.error('Failed to find the muscle map in the 3D character; showing no highlight')
+  const colors = new Float32Array(count * 3)
+  for (let i = 0; i < count; i++) {
+    const region = regions ? REGION_IDS[Math.round(regions.getX(i)) - 1] : undefined
     const color = region && active.has(region) ? muscle : body
     color.toArray(colors, i * 3)
   }
@@ -107,6 +88,9 @@ export function createFigureStage(): FigureStage {
   camera.lookAt(0, 1.08, 0)
 
   let model: THREE.Object3D | null = null
+  let equipment: Equipment | null = null
+  let arms: ReturnType<typeof createArmReach> | null = null
+  let framed: Frame | null = null
   const bones = {} as Record<Joint, THREE.Bone>
   /** Each driven bone's rest orientation (arms hanging) relative to the turntable. */
   const rest = {} as Record<Joint, THREE.Quaternion>
@@ -126,7 +110,7 @@ export function createFigureStage(): FigureStage {
     },
     addFigure(figure, targetMuscleGroups) {
       // Measure the rest pose with the turntable square-on, so world space is turntable
-      // space for the front/back painting and the bones' rest orientations below.
+      // space for the bones' rest orientations below.
       turntable.rotation.y = 0
       turntable.add(figure)
       turntable.updateMatrixWorld(true)
@@ -152,6 +136,11 @@ export function createFigureStage(): FigureStage {
         bones[joint] = bone
         rest[joint] = bone.getWorldQuaternion(new THREE.Quaternion()).premultiply(ARMS_DOWN[joint] ?? new THREE.Quaternion())
       }
+      equipment = createEquipment(figure, turntable, {
+        metal: themeColor('--color-figure-metal'),
+        gear: themeColor('--color-figure-gear'),
+      })
+      arms = createArmReach(figure, turntable)
       model = figure
     },
     pose(pattern, seconds, sway) {
@@ -162,6 +151,13 @@ export function createFigureStage(): FigureStage {
       if (!model) return
 
       const pose = poseAt(pattern, seconds)
+      const { hold, props, frame, cable } = stagingFor(pattern)
+      equipment?.setUp(hold, props, cable)
+      if (frame !== framed) {
+        camera.position.set(0, frame.y + 0.12, frame.distance)
+        camera.lookAt(0, frame.y, 0)
+        framed = frame
+      }
       model.position.x = pose.root?.x ?? 0
       model.position.y = pose.root?.y ?? 0
       model.position.z = pose.root?.z ?? 0
@@ -181,8 +177,23 @@ export function createFigureStage(): FigureStage {
         bone.parent!.getWorldQuaternion(parentWorld)
         bone.quaternion.copy(parentWorld.invert().multiply(poseWorld[joint]).multiply(rest[joint]))
       }
+      // Turn the handles square first, then reach: twisting the forearm swings the fist
+      // about it, so the reach has the last word on where the hand ends up.
+      if (pose.handles) arms?.turn(pose.handles)
+      if (pose.hands) {
+        arms?.reach(pose.hands, hold !== undefined)
+        if (pose.handles) {
+          arms?.turn(pose.handles)
+          arms?.reach(pose.hands, hold !== undefined)
+        }
+      }
+      equipment?.update()
+      // A bar racked on the body is placed from the shoulders, so the hands go to it after.
+      const racked = equipment?.rackGrips()
+      if (racked) arms?.reach(racked.hands, racked.fist)
     },
     dispose() {
+      equipment?.dispose()
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh) object.geometry.dispose()
       })

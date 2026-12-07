@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { stagingFor } from '@/utils/exercisePoses'
 import { WORKOUT_LIBRARY } from './workoutLibrary'
 import { MUSCLE_GROUP_OPTIONS } from '@/components/exercises/ExerciseForm'
 import type { MovementPattern } from '@/utils/muscleRegions'
@@ -76,6 +77,15 @@ describe('WORKOUT_LIBRARY', () => {
   it('every workout has a recognized movement pattern', () => {
     for (const workout of WORKOUT_LIBRARY) {
       expect(KNOWN_PATTERNS).toContain(workout.movementPattern)
+    }
+  })
+
+  it('draws every loaded or machine exercise with its own 3D movement', () => {
+    // Bodyweight floor work is already shown as it's done by its movement pattern.
+    const FLOOR_PATTERNS = ['plank', 'sidePlank', 'twist', 'bridge', 'crunch', 'rollout', 'deadBug']
+    for (const workout of WORKOUT_LIBRARY) {
+      if (workout.figureMove) expect(stagingFor(workout.figureMove), workout.id).toBeDefined()
+      else expect(FLOOR_PATTERNS, workout.id).toContain(workout.movementPattern)
     }
   })
 })
