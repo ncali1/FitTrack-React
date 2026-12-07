@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useAuthStore } from '@/stores/auth'
+import { ZoneArt } from '@/components/layout/ZoneArt'
+import { BrandMark } from '@/components/layout/BrandLogo'
 
 type Mode = 'signIn' | 'signUp' | 'forgot'
 
@@ -8,6 +10,9 @@ type Mode = 'signIn' | 'signUp' | 'forgot'
  * Sign-in / sign-up / forgot-password screen shown when cloud sync is configured but
  * the user isn't authenticated yet. Offers a "Skip for now" escape hatch so the app
  * remains usable in local-only mode without an account.
+ *
+ * Renders outside the main Layout, so it lays the Home zone's lit ground and plate drawing
+ * itself and sets the form open on that ground, low on the screen within thumb reach.
  */
 export function AuthGate({ onSkip }: { onSkip: () => void }) {
   const error = useAuthStore((s) => s.error)
@@ -74,17 +79,18 @@ export function AuthGate({ onSkip }: { onSkip: () => void }) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="w-full max-w-sm">
-        <div className="flex flex-col items-center mb-8">
-          <h1 className="text-5xl text-ink">
-            Fit<span className="text-accent-500">Track</span>
-          </h1>
-          <p className="text-ink-muted text-sm mt-1">{modeLabel}</p>
+    <div className="zone relative min-h-screen flex flex-col pwa-safe-top pwa-safe-bottom">
+      <div className="zone-ground" aria-hidden="true" />
+      <ZoneArt kind="plate" />
+      <div className="relative flex-1 flex flex-col justify-end w-full max-w-sm mx-auto px-6 pt-40 pb-8">
+        <div className="mb-8">
+          <BrandMark className="w-20 h-auto mb-5 -ml-1" />
+          <h1 className="page-title !mb-0">FitTrack</h1>
+          <p className="text-base text-ink-muted mt-5">{modeLabel}</p>
         </div>
 
         {mode !== 'forgot' ? (
-          <form onSubmit={submit} className="card-pad space-y-4">
+          <form onSubmit={submit} className="space-y-5">
             <div>
               <label htmlFor="email" className="field-label">
                 Email
@@ -119,7 +125,7 @@ export function AuthGate({ onSkip }: { onSkip: () => void }) {
                 <button
                   type="button"
                   onClick={() => switchMode('forgot')}
-                  className="text-xs text-ink-muted hover:text-accent-400 mt-1.5"
+                  className="min-h-11 -mb-3 text-sm text-ink-muted hover:text-ink"
                 >
                   Forgot password?
                 </button>
@@ -132,17 +138,17 @@ export function AuthGate({ onSkip }: { onSkip: () => void }) {
               </div>
             )}
             {infoMessage && (
-              <div className="bg-mark-500/10 border border-mark-500/30 rounded-xl p-3">
-                <p className="text-mark-500 text-sm">{infoMessage}</p>
-              </div>
+              <p role="status" className="border-l-2 border-mark-500 pl-3 text-mark-500 text-sm">
+                {infoMessage}
+              </p>
             )}
 
-            <button type="submit" disabled={submitting} className="btn-primary w-full">
+            <button type="submit" disabled={submitting} className="btn-primary w-full min-h-13 text-base">
               {submitting ? 'Please wait…' : mode === 'signIn' ? 'Sign In' : 'Create Account'}
             </button>
           </form>
         ) : (
-          <form onSubmit={submitForgotPassword} className="card-pad space-y-4">
+          <form onSubmit={submitForgotPassword} className="space-y-5">
             <div>
               <label htmlFor="reset-email" className="field-label">
                 Email
@@ -166,36 +172,37 @@ export function AuthGate({ onSkip }: { onSkip: () => void }) {
               </div>
             )}
             {infoMessage && (
-              <div className="bg-mark-500/10 border border-mark-500/30 rounded-xl p-3">
-                <p className="text-mark-500 text-sm">{infoMessage}</p>
-              </div>
+              <p role="status" className="border-l-2 border-mark-500 pl-3 text-mark-500 text-sm">
+                {infoMessage}
+              </p>
             )}
 
-            <button type="submit" disabled={submitting} className="btn-primary w-full">
+            <button type="submit" disabled={submitting} className="btn-primary w-full min-h-13 text-base">
               {submitting ? 'Sending…' : 'Send Reset Link'}
             </button>
           </form>
         )}
 
-        <p className="text-center text-sm text-ink-muted mt-5">
+        <p className="text-sm text-ink-muted mt-6 flex items-center flex-wrap gap-x-1.5">
           {mode === 'signIn' ? (
             <>
               Don't have an account?{' '}
-              <button onClick={() => switchMode('signUp')} className="text-accent-400 font-semibold hover:text-accent-400/80">
+              <button onClick={() => switchMode('signUp')} className="min-h-11 text-accent-400 font-semibold uppercase tracking-wide hover:text-accent-500">
                 Sign up
               </button>
             </>
           ) : (
             <>
               Already have an account?{' '}
-              <button onClick={() => switchMode('signIn')} className="text-accent-400 font-semibold hover:text-accent-400/80">
+              <button onClick={() => switchMode('signIn')} className="min-h-11 text-accent-400 font-semibold uppercase tracking-wide hover:text-accent-500">
                 Sign in
               </button>
             </>
           )}
         </p>
 
-        <button onClick={onSkip} className="w-full mt-6 text-xs text-ink-faint hover:text-ink-muted">
+        <div className="rule mt-6" />
+        <button onClick={onSkip} className="btn-ghost w-full mt-3 normal-case tracking-normal font-medium">
           Skip for now — use this device only
         </button>
 
@@ -203,7 +210,7 @@ export function AuthGate({ onSkip }: { onSkip: () => void }) {
           href={`${import.meta.env.BASE_URL}privacy.html`}
           target="_blank"
           rel="noopener"
-          className="block w-full mt-3 text-center text-xs text-ink-faint hover:text-ink-muted"
+          className="block w-full mt-1 py-3 text-center text-xs text-ink-faint hover:text-ink-muted"
         >
           Privacy Policy
         </a>

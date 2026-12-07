@@ -308,26 +308,24 @@ export function DailyChecklist() {
 
   if (sessionSummary) {
     return (
-      <div className="flex flex-col items-center gap-4 py-16 px-2 text-center">
-        <Check size={44} strokeWidth={2.5} className="text-mark-500" aria-hidden="true" />
-        <div>
-          <h1 className="text-ink">Workout complete</h1>
-          <p className="text-ink-muted text-sm mt-1.5">Nice work — that's today's session done.</p>
-        </div>
-        <dl className="grid grid-cols-2 w-full max-w-xs border-y border-surface-border divide-x divide-surface-border">
-          <div className="py-3">
-            <dt className="eyebrow">Exercises</dt>
-            <dd className="num text-3xl font-semibold text-ink mt-1">{sessionSummary.count}</dd>
+      <div className="flex flex-col pt-6 pb-10">
+        <Check size={56} strokeWidth={3} className="text-mark-500 -ml-1" aria-hidden="true" />
+        <h1 className="display text-6xl leading-[0.86] text-ink mt-4">Workout complete</h1>
+        <p className="text-ink-muted mt-3">Nice work — that's today's session done.</p>
+        <dl className="stat-row grid-cols-2 mt-8 border-t-2 border-t-mark-500">
+          <div className="stat">
+            <dt className="stat-label">Exercises</dt>
+            <dd className="stat-num text-6xl">{sessionSummary.count}</dd>
           </div>
-          <div className="py-3">
-            <dt className="eyebrow">Volume</dt>
-            <dd className="num text-3xl font-semibold text-ink mt-1">
+          <div className="stat">
+            <dt className="stat-label">Volume</dt>
+            <dd className="stat-num text-6xl">
               {formatWeight(sessionSummary.volumeKg, weightUnit)}
-              <span className="text-base text-ink-faint">{weightUnit}</span>
+              <span className="text-xl text-ink-faint">{weightUnit}</span>
             </dd>
           </div>
         </dl>
-        <button className="btn-primary w-full max-w-xs mt-1" onClick={() => setSessionSummary(null)}>
+        <button className="btn-primary w-full min-h-14 text-base mt-10" onClick={() => setSessionSummary(null)}>
           Done
         </button>
       </div>
@@ -335,9 +333,10 @@ export function DailyChecklist() {
   }
 
   const hasPendingWork = exercisesForDay.some((ex) => !completedExerciseIds.includes(ex.id))
+  const doneCount = exercisesForDay.filter((ex) => completedExerciseIds.includes(ex.id)).length
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-7">
       {error && (
         <div className="alert-error">
           <p className="text-red-400 text-sm">{error}</p>
@@ -375,23 +374,32 @@ export function DailyChecklist() {
           <DaySelector selectedDate={selectedDate} onSelectedDateChange={handleDateChange} />
 
           {exercisesForDay.length === 0 ? (
-            <div className="border-y border-surface-border text-center py-14">
-              <div className="empty-blob"><Moon size={22} strokeWidth={1.75} /></div>
-              <p className="text-ink font-semibold">Rest day</p>
-              <p className="text-ink-muted text-sm mt-1">No exercises scheduled for this day.</p>
+            <div className="border-t border-surface-border pt-8 pb-4">
+              <Moon size={28} strokeWidth={1.75} className="text-ink-faint mb-4" aria-hidden="true" />
+              <p className="display text-5xl text-ink">Rest day</p>
+              <p className="text-ink-muted text-sm mt-2">No exercises scheduled for this day.</p>
             </div>
           ) : (
             <>
-              <ChecklistItems items={checklistItems} onToggle={handleToggle} />
+              <div>
+                <div className="flex items-end justify-between gap-3 mb-3">
+                  <h2 className="section-title text-2xl">Exercises</h2>
+                  <span className={`num text-lg font-semibold ${hasPendingWork ? 'text-ink-muted' : 'text-mark-500'}`}>
+                    {doneCount}/{exercisesForDay.length}
+                    <span className="text-xs ml-1.5 font-medium uppercase tracking-[0.12em]">done</span>
+                  </span>
+                </div>
+                <ChecklistItems items={checklistItems} onToggle={handleToggle} />
+              </div>
               {hasPendingWork && (
-                <button className="btn-primary w-full" onClick={handleStartGuidedWorkout}>
+                <button className="btn-primary w-full min-h-14 text-base" onClick={handleStartGuidedWorkout}>
                   Start guided workout
                 </button>
               )}
             </>
           )}
 
-          <div className="flex flex-col items-center gap-1">
+          <div className="flex flex-wrap justify-center gap-x-2">
             <button className="btn-ghost text-xs" onClick={() => setShowRoutinePicker(true)}>
               {exercisesForDay.length === 0 ? 'Do a routine' : 'Do a different routine'}
             </button>

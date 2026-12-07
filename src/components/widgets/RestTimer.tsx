@@ -3,9 +3,6 @@ import { useRestTimerStore } from '@/stores/restTimer'
 import { useKeepAwake } from '@/hooks/useKeepAwake'
 import { useSettingsStore } from '@/stores/settings'
 
-const RADIUS = 24
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS
-
 /**
  * Floating countdown widget shown whenever the global rest timer is active. Callers
  * should mount this only while `useRestTimerStore((s) => s.active)` is true (see
@@ -13,6 +10,9 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
  * that way each activation is a fresh mount, so the enter animation below replays every
  * time instead of only on the very first rest period of the session. Being mounted only
  * while resting also makes it the natural place to keep the screen awake for the rest.
+ *
+ * Docked as a full-width strip above the bottom nav rather than a floating card: the
+ * seconds are one big mono figure readable from the bench, with a draining bar on top.
  */
 export function RestTimer() {
   const remaining = useRestTimerStore((s) => s.remaining)
@@ -29,55 +29,39 @@ export function RestTimer() {
     return () => cancelAnimationFrame(frame)
   }, [])
 
-  const fraction = duration > 0 ? remaining / duration : 0
-  const dashOffset = CIRCUMFERENCE * (1 - fraction)
+  const fraction = duration > 0 ? Math.min(1, remaining / duration) : 0
 
   return (
     <div
-      className={`fixed left-4 right-4 bottom-24 sm:bottom-4 sm:left-4 sm:right-auto sm:w-72 z-50 pwa-safe-bottom transition duration-300 ease-out ${
+      className={`fixed left-0 right-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] sm:bottom-4 sm:left-4 sm:right-auto sm:w-80 z-50 transition duration-200 ease-out ${
         entered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
       }`}
     >
-      <div className="bg-canvas border-2 border-accent-500 rounded-sm p-4 flex items-center gap-4">
-        {/* Progress ring */}
-        <svg viewBox="0 0 56 56" width="56" height="56" className="flex-shrink-0 -rotate-90">
-          <circle cx="28" cy="28" r={RADIUS} fill="none" className="stroke-canvas-700" strokeWidth="5" />
-          <circle
-            cx="28"
-            cy="28"
-            r={RADIUS}
-            fill="none"
-            className="stroke-accent-500"
-            strokeWidth="5"
-            strokeLinecap="butt"
-            strokeDasharray={CIRCUMFERENCE}
-            strokeDashoffset={dashOffset}
-            style={{ transition: 'stroke-dashoffset 1s linear' }}
+      <div className="bg-canvas-950 sm:rounded-sm overflow-hidden">
+        {/* Time left drains from the right along the top edge; the strip sits flush on the nav. */}
+        <div className="h-1 bg-canvas-700" aria-hidden="true">
+          <div
+            className="h-full bg-accent-500"
+            style={{ width: `${fraction * 100}%`, transition: 'width 1s linear' }}
           />
-          <text
-            x="28"
-            y="28"
-            transform="rotate(90 28 28)"
-            textAnchor="middle"
-            dominantBaseline="central"
-            className="fill-ink font-mono"
-            fontSize="15"
-            fontWeight="600"
-          >
-            {remaining}
-          </text>
-        </svg>
+        </div>
 
-        <div className="flex-1 min-w-0">
-          <p className="eyebrow">Rest timer</p>
-          <div className="flex gap-1.5 mt-2">
-            <button onClick={() => adjust(-15)} className="btn-secondary !px-2 !py-1 text-xs">
+        <div className="px-4 py-3 flex items-center gap-4">
+          <div className="flex-1 min-w-0">
+            <p className="eyebrow">Rest timer</p>
+            <p className="num text-6xl font-semibold text-ink leading-none mt-1 tracking-[-0.04em]" role="timer">
+              {remaining}
+              <span className="text-xl text-ink-faint tracking-normal">s</span>
+            </p>
+          </div>
+          <div className="flex gap-1 flex-none">
+            <button onClick={() => adjust(-15)} className="btn-secondary px-2.5 text-xs num">
               -15s
             </button>
-            <button onClick={() => adjust(15)} className="btn-secondary !px-2 !py-1 text-xs">
+            <button onClick={() => adjust(15)} className="btn-secondary px-2.5 text-xs num">
               +15s
             </button>
-            <button onClick={stop} className="btn-ghost !px-2 !py-1 text-xs ml-auto">
+            <button onClick={stop} className="btn-ghost px-2.5 text-xs">
               Skip
             </button>
           </div>

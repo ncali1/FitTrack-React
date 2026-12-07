@@ -8,6 +8,7 @@ import { reloadAllStores } from '@/stores/reloadAllStores'
 import { Layout } from '@/components/layout/Layout'
 import { HomeDashboard } from '@/components/home/HomeDashboard'
 import { WorkoutLibrary } from '@/components/library/WorkoutLibrary'
+import { schedulePreview3DPreload } from '@/components/library/preview3D'
 import { ProfileScreen } from '@/components/profile/ProfileScreen'
 import { DailyChecklist } from '@/components/checklist/DailyChecklist'
 import { AuthGate } from '@/components/auth/AuthGate'
@@ -89,6 +90,12 @@ function App() {
       loadEverything()
     }
   }, [authReady, showAuthGate, loadEverything])
+
+  // Once the app is up, warm the 3D exercise preview so the first one opened isn't slow.
+  useEffect(() => {
+    if (isLoading) return
+    return schedulePreview3DPreload()
+  }, [isLoading])
 
   if (passwordRecoveryMode) {
     return <PasswordRecoveryGate />

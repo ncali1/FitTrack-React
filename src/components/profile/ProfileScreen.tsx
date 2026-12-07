@@ -12,7 +12,9 @@ import { DataAccountCard } from './DataAccountCard'
 /**
  * The Profile tab: lifetime stats, the user's routines and weekly plan, per-device
  * preferences, and data/account controls. (The user's exercises are managed from Library.) Each section is its own
- * card component; this screen only lays them out and owns the shared error banner.
+ * component; this screen only lays them out and owns the shared error banner. The page is
+ * long, so sections sit open on the ground under condensed headings with wide gaps between
+ * them, rather than in boxes; the avatar square carries the zone hue as the one place marker.
  */
 export function ProfileScreen() {
   const activeProgram = selectActiveRoutine(useRoutineStore((s) => s.routines))
@@ -29,14 +31,14 @@ export function ProfileScreen() {
   const displayName = userEmail ?? 'You'
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-12 pb-4">
       {error && (
         <div className="alert-error">
           <p className="text-red-400 text-sm">{error}</p>
           <button
             type="button"
             onClick={() => setError(null)}
-            className="text-red-400 hover:text-red-300 ml-2 text-lg leading-none"
+            className="btn-icon !text-red-400 hover:!text-red-300 -my-2 -mr-2 text-2xl leading-none"
             aria-label="Dismiss error"
           >
             &times;
@@ -44,19 +46,24 @@ export function ProfileScreen() {
         </div>
       )}
 
-      <div className="flex items-center gap-3">
-        <div className="w-14 h-14 rounded-sm bg-accent-800 text-accent-100 flex items-center justify-center text-xl font-semibold flex-none">
-          {initial}
-        </div>
-        <div className="min-w-0">
-          <div className="text-base font-semibold text-ink truncate">{displayName}</div>
-          <div className="text-xs text-ink-muted mt-0.5">
-            {activeProgram?.name ?? 'No active program'} · {routineCount} {routineCount === 1 ? 'routine' : 'routines'}
+      <div className="space-y-6">
+        <div className="flex items-center gap-4">
+          <div
+            aria-hidden="true"
+            className="w-16 h-16 rounded-sm border border-zone/50 bg-zone/15 text-zone flex items-center justify-center display text-4xl flex-none"
+          >
+            {initial}
+          </div>
+          <div className="min-w-0">
+            <div className="display text-3xl text-ink truncate">{displayName}</div>
+            <div className="text-sm text-ink-muted mt-1.5 truncate">
+              {activeProgram?.name ?? 'No active program'} · {routineCount} {routineCount === 1 ? 'routine' : 'routines'}
+            </div>
           </div>
         </div>
-      </div>
 
-      <ProfileStats />
+        <ProfileStats />
+      </div>
 
       <RoutinesCard onError={setError} />
 
@@ -71,7 +78,6 @@ export function ProfileScreen() {
           Sign out
         </button>
       )}
-
     </div>
   )
 }

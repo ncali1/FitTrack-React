@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import figureUrl from '@/assets/models/exercise-figure.glb?url'
 import { peakSeconds } from '@/utils/exercisePoses'
 import type { FigurePose } from '@/utils/exercisePoses'
 import { createFigureStage } from './figureScene'
+import { loadFigureModel } from './figureModel'
 
 /**
  * A real-time 3D character looping one rep of the exercise, with the targeted muscles
@@ -90,19 +90,13 @@ export default function ExercisePreview3D({
       start()
     }
 
-    new GLTFLoader().load(
-      figureUrl,
-      (gltf) => {
+    loadFigureModel()
+      .then((bytes) => new GLTFLoader().parseAsync(bytes, ''))
+      .then((gltf) => {
         if (disposed) return
-        try {
-          setUp(gltf)
-        } catch (err) {
-          fail(err)
-        }
-      },
-      undefined,
-      fail
-    )
+        setUp(gltf)
+      })
+      .catch(fail)
     renderAt(0, false)
 
     return () => {

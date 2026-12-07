@@ -6,7 +6,8 @@ import { toKg } from '@/utils/units'
 import { todayString } from '@/utils/calculations'
 
 /**
- * Small inline form for logging today's (or a past) body weight entry. Accepts input
+ * Small inline form for logging today's (or a past) body weight entry, laid open under a
+ * hairline: date and weight side by side, a full-width Log button below on phones. Accepts input
  * in the user's preferred display unit and converts to canonical kg before saving —
  * logging again on the same date overwrites that date's entry.
  */
@@ -43,11 +44,11 @@ export function BodyWeightLogForm() {
   }
 
   return (
-    <div className="card-pad">
-      <h3 className="mb-4 text-sm font-semibold text-ink-muted uppercase tracking-wide">Log Weight</h3>
+    <div className="border-t border-surface-border pt-5">
+      <h3 className="display text-lg text-ink mb-4">Log Weight</h3>
 
-      <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-4">
-        <div className="min-w-40">
+      <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-3 items-end sm:grid-cols-[minmax(10rem,1fr)_minmax(8rem,1fr)_auto]">
+        <div>
           <label htmlFor="bw-date" className="field-label">
             Date
           </label>
@@ -57,11 +58,11 @@ export function BodyWeightLogForm() {
             onChange={(e) => setDate(e.target.value)}
             type="date"
             max={today}
-            className="field-input"
+            className="field-input min-h-11"
           />
         </div>
 
-        <div className="min-w-32">
+        <div>
           <label htmlFor="bw-weight" className="field-label">
             Weight ({weightUnit})
           </label>
@@ -70,14 +71,15 @@ export function BodyWeightLogForm() {
             value={weight ?? ''}
             onChange={(e) => setWeight(e.target.value === '' ? null : Number(e.target.value))}
             type="number"
+            inputMode="decimal"
             step={0.1}
             min={0}
             placeholder={weightUnit === 'kg' ? '75.0' : '165.0'}
-            className="field-input"
+            className="field-input min-h-11 text-lg"
           />
         </div>
 
-        <button type="submit" disabled={isSubmitting || !weight} className="btn-primary">
+        <button type="submit" disabled={isSubmitting || !weight} className="btn-primary col-span-2 sm:col-span-1">
           {isSubmitting ? 'Saving...' : 'Log'}
         </button>
       </form>

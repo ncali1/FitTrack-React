@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { JOINTS, peakSeconds, poseAt, viewAngle } from './exercisePoses'
+import { JOINTS, peakSeconds, poseAt, repSeconds, stagingFor, viewAngle } from './exercisePoses'
+import type { FigurePose } from './exercisePoses'
 import type { Rotation } from './exercisePoses'
 import type { MovementPattern } from './muscleRegions'
 
@@ -71,7 +72,7 @@ describe('exercisePoses', () => {
   })
 
   it('loops back to the start pose after one full rep', () => {
-    const rep = peakSeconds('press') * 2
+    const rep = repSeconds('press')
     expect(poseAt('press', rep)!.joints.shoulderL).toEqual(closeTo(poseAt('press', 0)!.joints.shoulderL!))
     expect(poseAt('press', rep * 3.25)!.joints.elbowL).toEqual(closeTo(poseAt('press', rep * 0.25)!.joints.elbowL!))
   })
@@ -109,4 +110,123 @@ describe('exercisePoses', () => {
       expect(Object.values(pose.root!).every((v) => v === 0)).toBe(true)
     }
   })
+
+  /** Where a leg's ankle ends up (side view), from the pose — forward kinematics. */
+  const ankleAt = (pattern: FigurePose, seconds: number, side: 'L' | 'R') => {
+    const pose = poseAt(pattern, seconds)
+    const thigh = -pose.joints[`hip${side}`]![0]
+    const shin = thigh - pose.joints[`knee${side}`]![0]
+    const foot = shin - pose.joints[`ankle${side}`]![0]
+    return {
+      y: 0.971 + pose.root!.y! - 0.429 * Math.cos(thigh) - 0.456 * Math.cos(shin),
+      z: pose.root!.z! + 0.429 * Math.sin(thigh) + 0.456 * Math.sin(shin),
+      foot,
+    }
+  }
+
+  it('keeps planted feet still and flat as the hips move', () => {
+    const PLANTED = [
+      'backSquat',
+      'frontSquat',
+      'gobletSquat',
+      'goodMorning',
+      'deadlift',
+      'romanianDeadlift',
+      'barbellRow',
+      'walkingLunge',
+      'bulgarianSplitSquat',
+      'singleArmRow',
+      'rearDeltFly',
+      'facePull',
+      'cableFly',
+      'cableCurl',
+      'tricepPushdown',
+    ] as const
+    for (const pattern of PLANTED) {
+      const start = ankleAt(pattern, 0, 'L')
+      for (let s = 0; s < repSeconds(pattern); s += 0.2) {
+        const now = ankleAt(pattern, s, 'L')
+        expect(now.y, pattern).toBeCloseTo(start.y, 3)
+        expect(now.z, pattern).toBeCloseTo(start.z, 3)
+        expect(now.foot, pattern).toBeCloseTo(0, 6)
+      }
+    }
+  })
+
+  it('bends the knees forward, not backward, when the hips drop', () => {
+    const bottom = poseAt('backSquat', peakSeconds('backSquat'))
+    expect(bottom.joints.kneeL![0]).toBeGreaterThan(1.2)
+    expect(bottom.joints.hipL![0]).toBeLessThan(-1)
+  })
+
+  it('pauses at each end of the rep and lifts quicker than it lowers', () => {
+    const rep = repSeconds('barbellCurl')
+    const peak = peakSeconds('barbellCurl')
+    expect(peak).toBeLessThan(rep / 2)
+    expect(poseAt('barbellCurl', peak - rep * 0.03).joints.elbowL).toEqual(poseAt('barbellCurl', peak + rep * 0.03).joints.elbowL)
+    expect(poseAt('barbellCurl', rep * 0.98).joints.elbowL).toEqual(closeTo(poseAt('barbellCurl', 0).joints.elbowL!))
+    // A press starts at the top, so its lift is the way back.
+    expect(peakSeconds('benchPress')).toBeGreaterThan(repSeconds('benchPress') / 2)
+  })
+
+  it('stages each lift with its own equipment', () => {
+    expect(stagingFor('benchPress')).toMatchObject({ hold: 'barbell', props: [{ kind: 'bench' }] })
+    expect(stagingFor('dumbbellCurl').hold).toBe('dumbbells')
+    expect(stagingFor('pullUp').props).toEqual([expect.objectContaining({ kind: 'bar' })])
+    expect(stagingFor('plank')).toMatchObject({ hold: undefined, props: [] })
+  })
+
+  it('pulls the camera back for movements that hang from a bar overhead', () => {
+    expect(stagingFor('pullUp').frame.distance).toBeGreaterThan(stagingFor('barbellCurl').frame.distance)
+    expect(stagingFor('pullUp').frame.y).toBeGreaterThan(stagingFor('barbellCurl').frame.y)
+  })
+
+  it('keeps the hands on the bar for the whole of a pull-up, chin-up and dip', () => {
+    for (const move of ['pullUp', 'chinUp', 'hangingLegRaise', 'dip'] as const) {
+      const bars = stagingFor(move).props
+      const barY = bars[0].kind === 'bar' || bars[0].kind === 'parallelBars' ? bars[0].y : NaN
+      for (let s = 0; s < repSeconds(move); s += 0.2) {
+        const { hands, root } = poseAt(move, s)
+        expect(hands, move).toBeDefined()
+        expect(hands!.left.at[1]).toBeCloseTo(barY, 5)
+        expect(hands!.right.at).toEqual([-hands!.left.at[0], hands!.left.at[1], hands!.left.at[2]])
+        // The body is what moves, not the hands.
+        expect(hands!.left.at).toEqual(poseAt(move, 0).hands!.left.at)
+        expect(root).toBeDefined()
+      }
+    }
+  })
+
+  it('presses dumbbells straight up from beside the chest, handles square across the body', () => {
+    const bottom = poseAt('dumbbellBenchPress', peakSeconds('dumbbellBenchPress'))
+    const top = poseAt('dumbbellBenchPress', 0)
+    expect(top.hands!.left.at[1] - bottom.hands!.left.at[1]).toBeGreaterThan(0.3)
+    // Beside the chest at the bottom, not up by the face: within a hand's width along the body.
+    expect(Math.abs(top.hands!.left.at[2] - bottom.hands!.left.at[2])).toBeLessThan(0.15)
+    for (const move of ['dumbbellBenchPress', 'inclinePress', 'dumbbellShoulderPress'] as const) {
+      expect(poseAt(move, 0).handles?.left).toEqual([1, 0, 0])
+    }
+    expect(poseAt('dumbbellFly', 0).handles?.left).toEqual([0, 0, 1])
+  })
+
+  it('leaves the hands to the keyframes when nothing pins them', () => {
+    expect(poseAt('dumbbellCurl', 0.5).hands).toBeUndefined()
+    expect(poseAt('stand', 0).handles).toBeUndefined()
+  })
+
+  it('lifts a deadlift from the floor and rows one arm while the other stays braced', () => {
+    // The plates (radius 0.19) start on the floor.
+    expect(poseAt('deadlift', 0).hands!.left.at[1]).toBeCloseTo(0.2, 2)
+    const start = poseAt('singleArmRow', 0).hands!
+    const top = poseAt('singleArmRow', peakSeconds('singleArmRow')).hands!
+    expect(top.left.at).toEqual(start.left.at)
+    expect(top.right.at[1] - start.right.at[1]).toBeGreaterThan(0.3)
+  })
+
+  it('hangs cable work from a pulley', () => {
+    expect(stagingFor('latPulldown')).toMatchObject({ hold: 'cableBar', cable: { to: [0, expect.any(Number), expect.any(Number)] } })
+    expect(stagingFor('cableFly').cable?.split).toBe(true)
+    expect(stagingFor('benchPress').cable).toBeUndefined()
+  })
 })
+

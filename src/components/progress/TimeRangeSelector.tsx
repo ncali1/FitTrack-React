@@ -51,8 +51,8 @@ export function TimeRangeSelector({ value, onChange }: { value: TimeRange; onCha
           onClick={() => selectPreset(preset)}
           className={
             activePreset === preset.label
-              ? 'chip chip-on px-3'
-              : 'chip px-3'
+              ? 'chip chip-on min-h-11 px-3.5'
+              : 'chip min-h-11 px-3.5'
           }
         >
           {preset.label}
@@ -65,14 +65,14 @@ export function TimeRangeSelector({ value, onChange }: { value: TimeRange; onCha
             type="date"
             value={value.start}
             onChange={handleStartChange}
-            className="px-2.5 py-2 text-sm rounded-xl bg-canvas-800 border border-surface-border text-ink focus:outline-none focus:ring-2 focus:ring-accent-500"
+            className="field-input !w-auto min-h-11 text-sm"
           />
-          <span className="text-ink-faint text-sm">to</span>
+          <span className="eyebrow">to</span>
           <input
             type="date"
             value={value.end}
             onChange={handleEndChange}
-            className="px-2.5 py-2 text-sm rounded-xl bg-canvas-800 border border-surface-border text-ink focus:outline-none focus:ring-2 focus:ring-accent-500"
+            className="field-input !w-auto min-h-11 text-sm"
           />
         </>
       )}

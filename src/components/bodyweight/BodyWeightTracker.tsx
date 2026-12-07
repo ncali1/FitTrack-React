@@ -20,7 +20,8 @@ function formatDate(dateStr: string): string {
 /**
  * Composition-root page for the Body Weight tab. Composes a log-entry form, a
  * chronological chart, and a deletable log list — separate from workout performance
- * data.
+ * data. Laid open on the ground: big heading, form, headline figure + chart, then a ruled
+ * log with the weights in mono so the column of numbers lines up.
  */
 export function BodyWeightTracker() {
   const logs = useBodyWeightStore((s) => s.logs)
@@ -52,13 +53,11 @@ export function BodyWeightTracker() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="section-header">
-        <div>
-          <h2 className="text-ink">Body Weight</h2>
-          <p className="text-ink-muted text-sm mt-0.5">{logs.length} entries logged</p>
-        </div>
-      </div>
+    <div className="space-y-10">
+      <header>
+        <h2 className="section-title !text-4xl">Body Weight</h2>
+        <p className="eyebrow mt-2">{logs.length} entries logged</p>
+      </header>
 
       {error && (
         <div className="alert-error">
@@ -66,7 +65,7 @@ export function BodyWeightTracker() {
           <button
             type="button"
             onClick={() => setError(null)}
-            className="text-red-400 hover:text-red-300 ml-2 text-lg leading-none"
+            className="btn-icon !text-red-400 hover:!text-red-300 text-lg leading-none"
             aria-label="Dismiss error"
           >
             &times;
@@ -82,28 +81,28 @@ export function BodyWeightTracker() {
         </div>
       ) : (
         <>
-          <Suspense fallback={<div className="card-pad text-center py-14 text-ink-faint">Loading chart…</div>}>
+          <Suspense fallback={<p className="py-14 text-center eyebrow">Loading chart…</p>}>
             <BodyWeightChart logs={logs} />
           </Suspense>
 
-          <div className="card-pad">
-            <h3 className="mb-4 text-sm font-semibold text-ink-muted uppercase tracking-wide">Log</h3>
+          <section>
+            <h3 className="section-title mb-4">Log</h3>
 
             {recentLogs.length === 0 ? (
-              <div className="text-center py-10">
-                <div className="empty-blob"><Scale size={22} strokeWidth={1.75} /></div>
-                <p className="text-ink-faint text-sm">No entries yet — log your weight above.</p>
+              <div className="border-t border-surface-border pt-8 pb-4 flex items-start gap-4">
+                <Scale size={40} strokeWidth={1.25} className="text-zone flex-none" aria-hidden="true" />
+                <p className="text-ink text-base leading-snug max-w-[24ch]">No entries yet — log your weight above.</p>
               </div>
             ) : (
-              <ul className="divide-y divide-surface-border">
+              <ul className="list-ruled">
                 {recentLogs.map((log) => (
-                  <li key={log.id} className="py-3 flex items-center justify-between gap-3">
-                    <p className="text-sm font-semibold text-ink">{formatDate(log.date)}</p>
-                    <div className="flex items-center gap-3">
-                      <span className="badge-muted">
+                  <li key={log.id} className="list-row justify-between">
+                    <p className="eyebrow">{formatDate(log.date)}</p>
+                    <div className="flex items-center gap-2">
+                      <span className="num text-xl font-semibold text-ink">
                         {formatWeight(log.weightKg, weightUnit)}{weightUnit}
                       </span>
-                      <button onClick={() => handleDelete(log.id)} className="btn-icon !w-8 !h-8" aria-label="Delete entry">
+                      <button onClick={() => handleDelete(log.id)} className="btn-icon" aria-label="Delete entry">
                         <Trash2 size={16} strokeWidth={2} />
                       </button>
                     </div>
@@ -111,7 +110,7 @@ export function BodyWeightTracker() {
                 ))}
               </ul>
             )}
-          </div>
+          </section>
         </>
       )}
     </div>

@@ -6,8 +6,7 @@ import type { RegionId, MovementPattern } from '@/utils/muscleRegions'
  * Simplified front/back body silhouette that highlights in red whichever muscle
  * regions a set of exercise muscle-group names maps to. Deliberately stylized (basic
  * capsule/ellipse shapes, not anatomically precise) rather than a licensed illustration —
- * consistent with the app's existing "character" illustration style (emoji empty states,
- * soft blobs) rather than realism.
+ * a diagram, not a picture, so it sits quietly beside the logbook type.
  *
  * Rendered with a pseudo-3D look: glossy radial-gradient fills (a light source top-left,
  * darker toward the edges) give each shape a rounded, volumetric feel, and the whole
@@ -292,11 +291,11 @@ export function MuscleBodyDiagram({
     <div className="flex gap-3 justify-center">
       <div className="w-16 flex flex-col items-center gap-1 [perspective:500px]">
         <FrontBody active={active} pattern={pattern} />
-        <span className="text-[10px] text-ink-faint uppercase tracking-wide">Front</span>
+        <span className="font-mono text-[10px] font-medium text-ink-faint uppercase tracking-[0.12em]">Front</span>
       </div>
       <div className="w-16 flex flex-col items-center gap-1 [perspective:500px]">
         <BackBody active={active} pattern={pattern} />
-        <span className="text-[10px] text-ink-faint uppercase tracking-wide">Back</span>
+        <span className="font-mono text-[10px] font-medium text-ink-faint uppercase tracking-[0.12em]">Back</span>
       </div>
     </div>
   )

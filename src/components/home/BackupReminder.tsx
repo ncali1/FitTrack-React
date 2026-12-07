@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { HardDriveDownload } from 'lucide-react'
 import { useWorkoutSessionsStore } from '@/stores/workoutSessions'
 import { useCardioStore } from '@/stores/cardio'
 import { useBodyWeightStore } from '@/stores/bodyWeight'
@@ -12,8 +13,9 @@ import { shouldRemindToBackUp, describeLastBackup } from '@/utils/backupReminder
  * copy of their history and it hasn't been exported for a month. Without an account
  * nothing else protects that data from a lost phone or cleared browser storage.
  *
- * Sits in the page rather than floating over it like the workout reminder: it isn't
- * urgent, and it must never get in the way of starting a session. Exporting or tapping
+ * Sits in the page rather than floating over it like the workout reminder, and is set as a
+ * quiet note under a hairline (no box, no accent, no solid button): it isn't urgent, and it
+ * must never compete with "Start workout" for attention. Exporting or tapping
  * "Later" hides it; the rules for when it returns live in `utils/backupReminder`.
  */
 export function BackupReminder() {
@@ -39,25 +41,25 @@ export function BackupReminder() {
   if (!due) return null
 
   return (
-    <section
-      aria-labelledby="backup-reminder-heading"
-      className="border border-surface-border border-l-4 border-l-accent-500 rounded-sm p-4"
-    >
-      <h2 id="backup-reminder-heading" className="text-base">
-        Back up your log
-      </h2>
-      <p className="text-sm text-ink-muted mt-1.5">
-        Your training history is stored only on this device. Export a copy so a lost phone or cleared browser data
-        doesn’t take it with it.
-      </p>
-      <p className="eyebrow mt-2">Last backup · {describeLastBackup(lastBackupAt, now)}</p>
-      <div className="flex gap-2 mt-3">
-        <button onClick={exportBackup} className="btn-secondary flex-1">
-          Export backup
-        </button>
-        <button onClick={snooze} className="btn-ghost flex-1">
-          Later
-        </button>
+    <section aria-labelledby="backup-reminder-heading" className="border-t border-surface-border pt-5 flex gap-3.5">
+      <HardDriveDownload size={18} strokeWidth={2} className="text-ink-faint flex-none mt-0.5" aria-hidden="true" />
+      <div className="flex-1 min-w-0">
+        <h2 id="backup-reminder-heading" className="text-base text-ink">
+          Back up your log
+        </h2>
+        <p className="text-sm text-ink-muted mt-1.5">
+          Your training history is stored only on this device. Export a copy so a lost phone or cleared browser data
+          doesn’t take it with it.
+        </p>
+        <p className="eyebrow text-ink-faint mt-2.5">Last backup · {describeLastBackup(lastBackupAt, now)}</p>
+        <div className="flex gap-2 mt-3.5">
+          <button onClick={exportBackup} className="btn-secondary">
+            Export backup
+          </button>
+          <button onClick={snooze} className="btn-ghost">
+            Later
+          </button>
+        </div>
       </div>
     </section>
   )

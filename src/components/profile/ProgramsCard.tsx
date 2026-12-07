@@ -8,7 +8,9 @@ import type { Routine } from '@/types'
 /**
  * The weekly plan: which program (a saved week, stored as a `Routine`) is active, with
  * create / rename / duplicate / delete, and the entry point to the plan builder that
- * assigns routines and exercises to each day of the active one.
+ * assigns routines and exercises to each day of the active one. Programs are a ruled list
+ * with a square radio mark rather than a row of chips, so the active week reads at a glance
+ * and every row keeps a full-width tap target.
  */
 export function ProgramsCard({ onError }: { onError: (message: string) => void }) {
   const programs = useRoutineStore((s) => s.routines)
@@ -57,71 +59,85 @@ export function ProgramsCard({ onError }: { onError: (message: string) => void }
   }
 
   return (
-    <div className="card-pad space-y-3">
-      <div className="flex items-center justify-between">
-        <h3 className="text-ink text-sm">Weekly plan</h3>
-        <button onClick={() => setNaming('new')} className="btn-ghost !px-2.5 !py-1 text-xs">
+    <section aria-labelledby="programs-heading">
+      <div className="section-header mb-3">
+        <h2 id="programs-heading" className="section-title">
+          Weekly plan
+        </h2>
+        <button onClick={() => setNaming('new')} className="btn-ghost !px-3 -mr-3 text-xs">
           + New program
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <ul className="list-ruled">
         {programs.map((program) => (
-          <div key={program.id} className="flex items-center gap-1">
+          <li key={program.id} className="list-row !gap-0">
             <button
               onClick={() => setActiveRoutine(program.id)}
               aria-pressed={program.isActive}
-              className={
-                program.isActive
-                  ? 'px-3 py-1.5 chip chip-on'
-                  : 'px-3 py-1.5 chip'
-              }
+              className="row-press flex-1 min-w-0 self-stretch flex items-center gap-3 text-left -ml-2 pl-2 pr-2"
             >
-              {program.name}
+              <span
+                aria-hidden="true"
+                className={`flex-none w-4 h-4 rounded-sm border-2 flex items-center justify-center transition-colors ${
+                  program.isActive ? 'border-accent-500' : 'border-ink-faint'
+                }`}
+              >
+                {program.isActive && <span className="w-2 h-2 bg-accent-500" />}
+              </span>
+              <span
+                className={`truncate text-base transition-colors ${
+                  program.isActive ? 'font-semibold text-ink' : 'text-ink-muted'
+                }`}
+              >
+                {program.name}
+              </span>
             </button>
             {program.isActive && (
               <>
-                <button onClick={() => setNaming(program)} className="btn-icon !w-7 !h-7" aria-label="Rename program">
-                  <Pencil size={13} strokeWidth={2} />
+                <button onClick={() => setNaming(program)} className="btn-icon" aria-label="Rename program">
+                  <Pencil size={16} strokeWidth={2} />
                 </button>
                 <button
                   onClick={() => handleDuplicate(program.id)}
-                  className="btn-icon !w-7 !h-7"
+                  className="btn-icon"
                   aria-label="Duplicate program"
                 >
-                  <Copy size={13} strokeWidth={2} />
+                  <Copy size={16} strokeWidth={2} />
                 </button>
               </>
             )}
             {programs.length > 1 && (
               <button
                 onClick={() => handleDelete(program.id)}
-                className="btn-icon !w-7 !h-7"
+                className="btn-icon -mr-2.5 hover:!text-red-400"
                 aria-label="Delete program"
               >
-                <X size={13} strokeWidth={2} />
+                <X size={16} strokeWidth={2} />
               </button>
             )}
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
 
       {naming && (
-        <InlineNameForm
-          key={naming === 'new' ? 'new' : naming.id}
-          label="Program name"
-          initialValue={naming === 'new' ? '' : naming.name}
-          onSave={handleSaveName}
-          onCancel={() => setNaming(null)}
-        />
+        <div className="pt-4">
+          <InlineNameForm
+            key={naming === 'new' ? 'new' : naming.id}
+            label="Program name"
+            initialValue={naming === 'new' ? '' : naming.name}
+            onSave={handleSaveName}
+            onCancel={() => setNaming(null)}
+          />
+        </div>
       )}
 
-      <button className="btn-secondary w-full" onClick={() => setShowPlanBuilder(true)}>
+      <button className="btn-secondary w-full mt-5" onClick={() => setShowPlanBuilder(true)}>
         <CalendarDays size={16} strokeWidth={2} />
         Manage weekly plan
       </button>
 
       {showPlanBuilder && <RoutineBuilder onClose={() => setShowPlanBuilder(false)} />}
-    </div>
+    </section>
   )
 }

@@ -29,6 +29,8 @@
   --color-ring: var(--ring);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
+  /* The active tab's hue, set per zone below; `text-zone`, `bg-zone`, `border-zone`. */
+  --color-zone: var(--zone);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -56,19 +58,30 @@
   --color-surface-hover: #1d1d1a;
   --color-surface-border: #2d2c28;
 
-  --color-accent: #ff5b1f;
-  --color-accent-50: #fff1eb;
-  --color-accent-100: #ffd9c7;
-  --color-accent-400: #ff7d4d;
-  --color-accent-500: #ff5b1f;
-  --color-accent-600: #e04400;
-  --color-accent-700: #a83300;
-  --color-accent-800: #4a1800;
+  --color-accent: #9be84a;
+  --color-accent-50: #f3fde8;
+  --color-accent-100: #def9c2;
+  --color-accent-400: #b4f074;
+  --color-accent-500: #9be84a;
+  --color-accent-600: #7acb2c;
+  --color-accent-700: #4f8a1c;
+  --color-accent-800: #1f3a0a;
 
   --color-mark: #ecd54a;
   --color-mark-400: #f2e07a;
   --color-mark-500: #ecd54a;
   --color-mark-600: #c9b22a;
+
+  /*
+   * Zone hues: one per tab, so each area is recognisable by its light before any text is
+   * read. They tint the ground, the figure art, the page-title bar and the active nav tab —
+   * never buttons or state, which stay orange (act) and yellow (done) everywhere.
+   */
+  --color-zone-home: #ff9a3c;
+  --color-zone-train: #ff4f2e;
+  --color-zone-library: #4fb3d9;
+  --color-zone-progress: #f47ab8;
+  --color-zone-profile: #a497ff;
 
   --color-ink: #ece9e2;
   --color-ink-muted: #a29e95;
@@ -90,6 +103,8 @@
   --color-figure-body: #8c887f;
   --color-figure-muscle: #ff5b1f;
   --color-figure-floor: #1c1c1a;
+  --color-figure-metal: #a9a69d;
+  --color-figure-gear: #2b2a27;
 }
 
 /*
@@ -173,7 +188,10 @@
   .animate-pop-in,
   .animate-check-bounce,
   .animate-celebrate-in,
-  .tilt3d-figure { animation: none !important; }
+  .tilt3d-figure,
+  .zone-art,
+  .zone-art *,
+  .zone-art-hand { animation: none !important; }
 }
 
 :root {
@@ -183,7 +201,7 @@
   --card-foreground: #ece9e2;
   --popover: #141412;
   --popover-foreground: #ece9e2;
-  --primary: #ff5b1f;
+  --primary: #9be84a;
   --primary-foreground: #0e0e0d;
   --secondary: #1d1d1a;
   --secondary-foreground: #ece9e2;
@@ -192,7 +210,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: #2d2c28;
   --input: #2d2c28;
-  --ring: #ff5b1f;
+  --ring: #9be84a;
   /* Near-square corners everywhere: Tailwind's rounded-* scale derives from this. */
   --radius: 0.1875rem;
 }
@@ -230,6 +248,96 @@ body {
   @apply min-h-screen;
 }
 
+/* ── Zones ──────────────────────────────────────────────────────────────── */
+/*
+ * The zone is set on <html> as well as the layout (Layout mirrors it), so sheets and modals
+ * portaled to <body> carry the current area's hue too.
+ */
+:root { --zone: var(--color-zone-home); }
+[data-zone="train"] { --zone: var(--color-zone-train); }
+[data-zone="library"] { --zone: var(--color-zone-library); }
+[data-zone="progress"] { --zone: var(--color-zone-progress); }
+[data-zone="profile"] { --zone: var(--color-zone-profile); }
+/* overflow-x: clip (not hidden) keeps the oversized drawing from scrolling the page sideways
+   without creating a scroll container, so the sticky top bar still sticks. */
+.zone { overflow-x: clip; }
+
+/*
+ * The lit ground: the zone's light falls from the top of the screen and a faint
+ * counter-light rises from the lower left, so the page is never one flat colour. Fixed, so
+ * the light stays put while content scrolls through it.
+ */
+.zone-ground {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(110% 48% at 78% -6%, color-mix(in oklab, var(--zone) 30%, transparent), transparent 72%),
+    radial-gradient(70% 34% at 72% 2%, color-mix(in oklab, var(--zone) 16%, transparent), transparent 70%),
+    radial-gradient(80% 40% at -10% 105%, color-mix(in oklab, var(--zone) 10%, transparent), transparent 70%),
+    var(--color-canvas);
+  transition: background-color 0.3s ease-out;
+}
+
+/*
+ * The zone's drawing: a piece of equipment in line work, tinted with the zone hue, set
+ * large and partly off the top-right edge so it frames the headline rather than sitting
+ * behind it as a picture. Faded out downwards so it never sits under the lists below.
+ */
+.zone-art {
+  position: absolute;
+  top: -2.5rem;
+  right: -5rem;
+  width: min(82vw, 360px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  color: var(--zone);
+  opacity: 0.55;
+  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 85%);
+  mask-image: linear-gradient(to bottom, #000 35%, transparent 85%);
+  animation: zone-art-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.zone-art svg {
+  width: 100%;
+  height: 100%;
+}
+
+/*
+ * The drawing traces itself on: each stroke's dash (sized to its measured length, `--len`,
+ * set by ZoneArt) slides from fully offset to drawn, staggered by `--i`, and fills and
+ * lettering fade in behind the lines. The resting state is the finished drawing, so with
+ * motion reduced it simply appears.
+ */
+.zone-art svg [style*="--len"] {
+  stroke-dasharray: var(--len);
+  animation: zone-draw 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(min(var(--i, 0), 18) * 28ms);
+}
+.zone-art svg text {
+  animation: zone-fade 0.6s ease-out 0.45s both;
+}
+@keyframes zone-draw {
+  from { stroke-dashoffset: var(--len); fill-opacity: 0; }
+}
+@keyframes zone-fade {
+  from { opacity: 0; }
+}
+/* The stopwatch hand rests at the rest-timer setting and sweeps there from zero. */
+.zone-art-hand {
+  transform-box: view-box;
+  transform-origin: 200px 222px;
+  transform: rotate(var(--sweep));
+  animation: zone-sweep 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.35s both;
+}
+@keyframes zone-sweep {
+  from { transform: rotate(0deg); }
+}
+@keyframes zone-art-in {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 0.55; transform: translateX(0); }
+}
+
 /* Set by useBodyScrollLock while an overlay is open, so only the overlay scrolls. */
 html.scroll-locked,
 html.scroll-locked body {
@@ -265,13 +373,66 @@ html.scroll-locked body {
  * variants below can `@apply` them — Tailwind v4 only applies utilities.
  */
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-sm font-bold text-sm uppercase tracking-wide px-4 py-3 min-h-11 transition-colors duration-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:opacity-40 disabled:cursor-not-allowed;
+  @apply inline-flex items-center justify-center gap-2 rounded-sm font-bold text-sm uppercase tracking-wide px-4 py-3 min-h-11 transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:opacity-40 disabled:cursor-not-allowed;
 }
 @utility badge {
   @apply inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm font-mono text-[10px] font-semibold uppercase tracking-wider border;
 }
 
 @layer components {
+  /* A tab's large title — condensed, heavy, with a short bar in the zone hue under it. */
+  .page-title {
+    @apply text-6xl font-black leading-[0.86] tracking-[-0.02em] mb-7;
+    font-stretch: 62%;
+  }
+  .page-title::after {
+    content: "";
+    display: block;
+    width: 3rem;
+    height: 4px;
+    margin-top: 0.875rem;
+    background: var(--zone);
+  }
+
+  /*
+   * A section's heading inside a screen: condensed heavy caps, the same voice as the page
+   * title one size down. Use it (on an h2/h3) instead of a small mono label for anything
+   * that names a section; `eyebrow` is for metadata — dates, units, column heads.
+   */
+  .section-title {
+    @apply text-xl font-extrabold uppercase leading-none tracking-[-0.01em] text-ink;
+    font-stretch: 72%;
+  }
+
+  /*
+   * Open stat row: large mono figures divided by hairlines, no boxes. Put `grid-cols-N` on
+   * the row; each child is a `.stat` holding a `.stat-num` and a `.stat-label`.
+   */
+  .stat-row {
+    @apply grid border-t border-surface-border divide-x divide-surface-border;
+  }
+  .stat {
+    @apply flex flex-col-reverse gap-1.5 pt-4 px-3 first:pl-0 last:pr-0;
+  }
+  .stat-num {
+    @apply font-mono tabular-nums text-4xl font-semibold tracking-tight text-ink leading-none;
+  }
+  .stat-label {
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-ink-muted;
+  }
+
+  /* Ruled list: rows separated by hairlines, open at the sides. */
+  .list-ruled {
+    @apply border-y border-surface-border divide-y divide-surface-border;
+  }
+  .list-row {
+    @apply flex items-center gap-3 py-3.5 min-h-14;
+  }
+  /* A row or block that is itself a button: steps the ground on press, no lift. */
+  .row-press {
+    @apply transition-colors duration-150 hover:bg-surface-hover/60 active:bg-surface-hover;
+  }
+
   /* Typography helpers */
   .display {
     @apply font-extrabold uppercase leading-none tracking-tight;
@@ -289,21 +450,25 @@ html.scroll-locked body {
   .rule { @apply border-t border-surface-border; }
   .rule-heavy { @apply border-t-2 border-ink; }
 
-  /* Surfaces */
+  /*
+   * Sections — open, not boxed. A section is content on the lit ground under a hairline
+   * rule, so screens read as one continuous log rather than a stack of cards. (The class
+   * names stay `card` so every screen picked this up at once.)
+   */
   .card {
-    @apply bg-surface border border-surface-border rounded-sm;
+    @apply border-t border-surface-border;
   }
   .card-pad {
-    @apply bg-surface border border-surface-border rounded-sm p-4;
+    @apply border-t border-surface-border py-5;
   }
   .stat-tile {
-    @apply bg-surface border border-surface-border rounded-sm p-4 flex flex-col gap-1;
+    @apply border-t border-surface-border pt-3 flex flex-col gap-1;
   }
   .stat-tile-accent {
-    @apply bg-surface border border-surface-border border-l-2 border-l-accent-500 rounded-sm p-4 flex flex-col gap-1;
+    @apply border-t-2 border-accent-500 pt-3 flex flex-col gap-1;
   }
   .stat-tile-mark {
-    @apply bg-surface border border-surface-border border-l-2 border-l-mark-500 rounded-sm p-4 flex flex-col gap-1;
+    @apply border-t-2 border-mark-500 pt-3 flex flex-col gap-1;
   }
 
   /* Buttons — primary is a solid signal-orange slab; everything else stays quiet. */
@@ -349,7 +514,7 @@ html.scroll-locked body {
 
   /* Filter / option chips — square stamped tags; `chip-on` marks the selected one. */
   .chip {
-    @apply inline-flex items-center justify-center min-h-9 rounded-sm border border-surface-border bg-transparent font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-muted transition-colors;
+    @apply inline-flex items-center justify-center min-h-11 rounded-sm border border-surface-border bg-transparent font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-muted transition-colors;
   }
   .chip-on {
     @apply border-accent-500 bg-accent-500 text-canvas-950;
@@ -359,8 +524,9 @@ html.scroll-locked body {
   .modal-overlay {
     @apply fixed inset-0 bg-black/80 flex items-end sm:items-center justify-center z-[60] p-0 sm:p-4 overscroll-contain;
   }
+  /* Sheets rise from the bottom on phones; the top edge carries the current zone's hue. */
   .modal-panel {
-    @apply bg-canvas border-t-2 border-t-ink sm:border sm:border-surface-border w-full sm:max-w-md rounded-none sm:rounded-sm max-h-[92vh] overflow-y-auto overscroll-contain;
+    @apply bg-canvas-800 border-t-2 border-t-zone sm:border sm:border-surface-border sm:border-t-2 sm:border-t-zone w-full sm:max-w-md rounded-none sm:rounded-sm max-h-[92vh] overflow-y-auto overscroll-contain;
   }
 
   /* Alert banner */

@@ -1,6 +1,6 @@
 # UI and Design System
 
-The look is a **training log**: a paper gym logbook rendered dark. Warm near-black pages, chalk-white ink, hairline rules instead of floating cards, condensed uppercase headings, monospace numbers, near-square corners, no shadows or gradients.
+The look is a **training log**: a paper gym logbook rendered dark. Warm near-black pages, chalk-white ink, hairline rules instead of floating cards, condensed uppercase headings, monospace numbers, near-square corners, no shadows. Each tab is a **zone** with its own hue: its light falls from the top of the screen and tints a large line drawing of a piece of gym equipment for that area, so every area is recognisable at a glance (see `src/components/layout/tabs.ts`, `ZoneArt.tsx` and the Zones section of `src/index.css`).
 
 Every token and shared class is defined in `src/index.css`. Use them instead of raw colours or one-off styling. The full guidance is `.kiro/steering/ui-design.md`; this page is a summary.
 
@@ -10,7 +10,7 @@ Two signals only.
 
 | Colour | Token | Means |
 | --- | --- | --- |
-| Orange | `accent` | Something you can act on: primary buttons, selected chips and days, the active tab, progress |
+| Green (the logo's) | `accent` | Something you can act on: primary buttons, selected chips and days, the active tab, progress |
 | Chalk yellow | `mark` | Done or worth celebrating: completed exercises, PRs, "synced" |
 | Neutral | `ink`, `ink-muted`, `ink-faint`, `surface-border` | Everything else |
 | Red | | Errors and destructive actions only |
@@ -38,7 +38,7 @@ No hex values or arbitrary colours such as `text-[#…]` in components. If a tok
 | Buttons | `btn-primary` (one per view), `btn-secondary`, `btn-ghost`, `btn-danger`, `btn-icon` |
 | Chips | `chip`, `chip-on` |
 | Forms | `field-label`, `field-input`, `field-error` |
-| Containers | `card`, `card-pad`, `card-hover`, `stat-tile`, `section-header` |
+| Sections (open, ruled, never boxed) | `card`, `card-pad`, `stat-tile`, `section-header`, `page-title` |
 | Badges | `badge-accent`, `badge-mark`, `badge-muted`, `badge-warn`, `badge-danger` |
 | Overlays | `modal-overlay`, `modal-panel`, `alert-error` |
 | Empty states | `empty-blob` around a lucide icon. No emoji. |

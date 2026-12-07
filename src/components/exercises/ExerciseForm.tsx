@@ -53,7 +53,8 @@ function toFormData(exercise: Exercise): FormData {
 }
 
 /**
- * Modal form for creating a new exercise or editing an existing one. When `exercise` is
+ * Modal sheet for creating a new exercise or editing an existing one: the required fields
+ * first (name, big mono sets/reps, muscle chips), the optional ones below a hairline. When `exercise` is
  * provided the form is pre-populated for editing; otherwise it starts blank for creation.
  * Callers should mount this with `key={exercise?.id ?? 'new'}` so switching which
  * exercise is being edited resets form state via remount rather than an effect.
@@ -158,9 +159,9 @@ export function ExerciseForm({
     >
       <div className="modal-panel">
         <div className="p-6">
-          <h2 className="text-ink mb-5">{exercise ? 'Edit Exercise' : 'Create Exercise'}</h2>
+          <h2 className="text-4xl font-black leading-[0.9] mb-6">{exercise ? 'Edit Exercise' : 'Create Exercise'}</h2>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
             {/* Name Field */}
             <div>
               <label htmlFor="name" className="field-label">
@@ -173,7 +174,7 @@ export function ExerciseForm({
                 onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
                 onBlur={() => handleBlur('name')}
                 placeholder="e.g., Bench Press"
-                className="field-input"
+                className="field-input !py-3 text-base"
               />
               {errors.name && <p className="field-error">{errors.name}</p>}
             </div>
@@ -191,8 +192,9 @@ export function ExerciseForm({
                   value={form.targetSets}
                   onChange={(e) => setForm((prev) => ({ ...prev, targetSets: Number(e.target.value) }))}
                   onBlur={() => handleBlur('targetSets')}
+                  inputMode="numeric"
                   placeholder="3"
-                  className="field-input"
+                  className="field-input !py-2 text-3xl font-semibold"
                 />
                 {errors.targetSets && <p className="field-error">{errors.targetSets}</p>}
               </div>
@@ -208,8 +210,9 @@ export function ExerciseForm({
                   value={form.targetReps}
                   onChange={(e) => setForm((prev) => ({ ...prev, targetReps: Number(e.target.value) }))}
                   onBlur={() => handleBlur('targetReps')}
+                  inputMode="numeric"
                   placeholder="10"
-                  className="field-input"
+                  className="field-input !py-2 text-3xl font-semibold"
                 />
                 {errors.targetReps && <p className="field-error">{errors.targetReps}</p>}
               </div>
@@ -227,8 +230,8 @@ export function ExerciseForm({
                       key={group}
                       className={
                         selected
-                          ? `chip px-3 cursor-pointer select-none ${style.pill}`
-                          : 'chip px-3 cursor-pointer select-none hover:border-ink-faint hover:text-ink'
+                          ? `chip px-3.5 min-h-11 cursor-pointer select-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent-400 ${style.pill}`
+                          : 'chip px-3.5 min-h-11 cursor-pointer select-none hover:border-ink-faint hover:text-ink has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent-400'
                       }
                     >
                       <input
@@ -246,8 +249,8 @@ export function ExerciseForm({
               {!exercise && <p className="text-xs text-ink-faint mt-2">{CUSTOM_POSE_NOTE}</p>}
             </div>
 
-            {/* Notes Field */}
-            <div>
+            {/* Notes Field — the optional fields sit under a hairline, apart from the required ones */}
+            <div className="border-t border-surface-border pt-5">
               <label htmlFor="notes" className="field-label">
                 Notes <span className="text-ink-faint normal-case font-normal">optional</span>
               </label>
@@ -271,6 +274,7 @@ export function ExerciseForm({
                 id="restSeconds"
                 type="number"
                 min={0}
+                inputMode="numeric"
                 value={form.restSeconds ?? ''}
                 onChange={(e) =>
                   setForm((prev) => ({ ...prev, restSeconds: e.target.value === '' ? null : Number(e.target.value) }))
@@ -296,7 +300,7 @@ export function ExerciseForm({
             )}
 
             {/* Form Actions */}
-            <div className="flex gap-3 pt-2">
+            <div className="flex gap-3 border-t border-surface-border pt-5">
               <button type="button" onClick={onCancel} className="btn-secondary flex-1">
                 Cancel
               </button>

@@ -5,12 +5,6 @@ import { calculatePersonalRecord } from '@/utils/personalRecords'
 import { formatWeight } from '@/utils/units'
 import { ClipboardList } from 'lucide-react'
 
-const DIFFICULTY_BADGE: Record<string, string> = {
-  easy: 'badge-mark',
-  moderate: 'badge-warn',
-  hard: 'badge-danger',
-}
-
 /** Formats a YYYY-MM-DD string as a short readable date, e.g. "Jan 6, 2026". */
 function formatDate(dateStr: string): string {
   const [year, month, day] = dateStr.split('-').map(Number)
@@ -21,8 +15,9 @@ function formatDate(dateStr: string): string {
 /**
  * Displays every logged instance of one exercise, newest first — date, sets, reps,
  * weight, and difficulty — as a raw chronological list rather than the aggregated
- * weekly charts shown elsewhere in Progress. Rows that match the exercise's all-time
- * personal record are flagged with a PR badge.
+ * weekly charts shown elsewhere in Progress. Sets × reps and weight are plain mono figures
+ * (not tags) so the column reads at a glance; rows that match the exercise's all-time
+ * personal record are flagged with a yellow PR badge.
  */
 export function ExerciseHistory({ exerciseId }: { exerciseId: string }) {
   const weightUnit = useSettingsStore((s) => s.weightUnit)
@@ -47,37 +42,36 @@ export function ExerciseHistory({ exerciseId }: { exerciseId: string }) {
   }
 
   return (
-    <div className="card-pad">
-      <h3 className="mb-4 text-sm font-semibold text-ink-muted uppercase tracking-wide">History</h3>
+    <div className="pt-2">
+      <h3 className="display text-lg text-ink mb-3">History</h3>
 
       {history.length === 0 ? (
-        <div className="text-center py-10">
-          <div className="empty-blob"><ClipboardList size={22} strokeWidth={1.75} /></div>
-          <p className="text-ink-faint text-sm">No history logged yet for this exercise.</p>
+        <div className="border-t border-surface-border pt-6 pb-2 flex items-start gap-4">
+          <ClipboardList size={36} strokeWidth={1.25} className="text-zone flex-none" aria-hidden="true" />
+          <p className="text-ink-muted text-sm max-w-[28ch]">No history logged yet for this exercise.</p>
         </div>
       ) : (
-        <ul className="divide-y divide-surface-border">
+        <ul className="list-ruled">
           {history.map((entry, i) => (
-            <li key={`${entry.date}-${i}`} className="py-3 flex items-center justify-between gap-3 flex-wrap">
-              <div className="min-w-32">
-                <p className="text-sm font-semibold text-ink">{formatDate(entry.date)}</p>
-                {!entry.completed && <p className="text-xs text-ink-faint mt-0.5">Not completed</p>}
+            <li key={`${entry.date}-${i}`} className="py-3 flex items-center justify-between gap-x-3 gap-y-2 flex-wrap">
+              <div className="min-w-28">
+                <p className="eyebrow !text-ink">{formatDate(entry.date)}</p>
+                {!entry.completed && <p className="text-xs text-ink-faint mt-1">Not completed</p>}
               </div>
 
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-2.5 flex-wrap justify-end">
                 {entry.actualSets != null && entry.actualReps != null && (
-                  <span className="badge-muted">
+                  <span className="num text-base font-semibold text-ink">
                     {entry.actualSets} × {entry.actualReps}
                   </span>
                 )}
                 {entry.weight != null && (
-                  <span className="badge-muted">
+                  <span className="num text-base font-semibold text-ink">
                     {formatWeight(entry.weight, weightUnit)}{weightUnit}
                   </span>
                 )}
-                {entry.difficultyLevel && (
-                  <span className={DIFFICULTY_BADGE[entry.difficultyLevel]}>{entry.difficultyLevel}</span>
-                )}
+                {/* Difficulty is a word, not a signal: yellow is kept for PRs and red for errors. */}
+                {entry.difficultyLevel && <span className="badge-muted">{entry.difficultyLevel}</span>}
                 {entry.rpe != null && <span className="badge-muted">RPE {entry.rpe}</span>}
                 {entry.isWarmup && <span className="badge-muted">Warm-up</span>}
                 {isPersonalRecord(entry) && <span className="badge-mark">PR</span>}

@@ -1,15 +1,18 @@
 import { X, Plus } from 'lucide-react'
 import type { Exercise, WorkoutTemplate } from '@/types'
 
-const toggleClass = (active: boolean) =>
-  active
-    ? 'px-3 py-1.5 chip chip-on'
-    : 'px-3 py-1.5 chip'
+const toggleClass = (active: boolean) => `chip min-h-11 px-3.5${active ? ' chip-on' : ''}`
+
+/** An assigned item: a square tag whose remove button is its own full-height tap target. */
+const tagClass = 'inline-flex items-stretch min-h-10 rounded-sm border text-sm'
+const tagRemoveClass =
+  'flex items-center justify-center w-10 text-ink-faint hover:text-ink active:bg-surface-hover transition-colors'
 
 /**
- * One day's card in the plan builder: chips for the routines and individual exercises
- * assigned to it (each removable), and expandable toggle-grids of every routine and of
- * the whole exercise library to add more.
+ * One day in the plan builder: tags for the routines and individual exercises assigned to
+ * it (each removable), and expandable toggle-grids of every routine and of the whole
+ * exercise library to add more. Days are open blocks under a hairline (`.card`), headed by
+ * the day name in condensed caps, so the week reads as one log page rather than seven boxes.
  */
 export function DayPlanCard({
   label,
@@ -42,15 +45,19 @@ export function DayPlanCard({
   const isRestDay = assignedExercises.length === 0 && assignedTemplates.length === 0
 
   return (
-    <div className="card p-3.5 space-y-2.5">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-ink">{label}</span>
-        <button onClick={onToggleExpand} className="btn-ghost !px-2 !py-1 text-xs">
+    <div className="card py-4 space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <span className="display text-2xl text-ink">{label}</span>
+        <button
+          onClick={onToggleExpand}
+          aria-expanded={expanded}
+          className={expanded ? 'btn-secondary !px-4 text-xs' : 'btn-ghost !px-3 -mr-3 text-xs'}
+        >
           {expanded ? (
             'Done'
           ) : (
             <>
-              <Plus size={12} strokeWidth={2.5} />
+              <Plus size={14} strokeWidth={2.5} />
               Add
             </>
           )}
@@ -59,31 +66,37 @@ export function DayPlanCard({
 
       <div className="flex flex-wrap gap-1.5">
         {assignedTemplates.map((template) => (
-          <span key={template.id} className="badge-accent !gap-1.5">
-            {template.name} · {template.exerciseIds.length}
-            <button onClick={() => onRemoveTemplate(template.id)} aria-label={`Remove routine ${template.name}`}>
-              <X size={10} strokeWidth={2.5} />
+          <span key={template.id} className={`${tagClass} border-ink-faint text-ink font-semibold`}>
+            <span className="flex items-center pl-3">
+              {template.name} · {template.exerciseIds.length}
+            </span>
+            <button
+              onClick={() => onRemoveTemplate(template.id)}
+              aria-label={`Remove routine ${template.name}`}
+              className={tagRemoveClass}
+            >
+              <X size={14} strokeWidth={2.5} />
             </button>
           </span>
         ))}
         {assignedExercises.map((ex) => (
-          <span key={ex.id} className="badge-muted !gap-1.5">
-            {ex.name}
-            <button onClick={() => onRemove(ex.id)} aria-label={`Remove ${ex.name}`}>
-              <X size={10} strokeWidth={2.5} />
+          <span key={ex.id} className={`${tagClass} border-surface-border text-ink-muted`}>
+            <span className="flex items-center pl-3">{ex.name}</span>
+            <button onClick={() => onRemove(ex.id)} aria-label={`Remove ${ex.name}`} className={tagRemoveClass}>
+              <X size={14} strokeWidth={2.5} />
             </button>
           </span>
         ))}
-        {isRestDay && <span className="text-xs text-ink-faint">Rest day</span>}
+        {isRestDay && <span className="eyebrow !text-ink-faint">Rest day</span>}
       </div>
 
       {expanded && (
-        <div className="space-y-3 pt-2 border-t border-surface-border">
+        <div className="space-y-4 pt-3 border-t border-surface-border">
           <div>
             <span className="field-label">Routines</span>
             <div className="flex flex-wrap gap-1.5">
               {allTemplates.length === 0 ? (
-                <span className="text-xs text-ink-faint">No routines yet — create one in Profile.</span>
+                <span className="text-sm text-ink-faint">No routines yet — create one in Profile.</span>
               ) : (
                 allTemplates.map((template) => {
                   const active = assignedTemplateIds.has(template.id)
@@ -106,7 +119,7 @@ export function DayPlanCard({
             <span className="field-label">Single exercises</span>
             <div className="flex flex-wrap gap-1.5">
               {allExercises.length === 0 ? (
-                <span className="text-xs text-ink-faint">No exercises yet — add some from Library first.</span>
+                <span className="text-sm text-ink-faint">No exercises yet — add some from Library first.</span>
               ) : (
                 allExercises.map((ex) => {
                   const active = assignedIds.has(ex.id)

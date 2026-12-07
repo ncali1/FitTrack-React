@@ -32,6 +32,10 @@ function formatWeekLabel(d: Date): string {
  * below for anyone who wants more detail than the design's single chart), and the body
  * weight trend — including the log-entry form, since this is the only place left to log
  * a new body weight reading now that there's no dedicated Weight tab.
+ *
+ * Sections sit open on the zone ground under condensed headings, separated by space rather
+ * than boxes; the figures people come here for (PRs, cardio totals, latest body weight) are
+ * big mono stats so they read before the charts beneath them.
  */
 export function ProgressGraphs() {
   const selectedExercise = useUIStore((s) => s.selectedExercise)
@@ -119,39 +123,43 @@ export function ProgressGraphs() {
       : null
 
   return (
-    <div className="space-y-6">
-      <div>
-        <div className="flex items-center justify-between mb-2.5">
-          <h6 className="eyebrow">This week</h6>
+    <div className="space-y-14">
+      <section>
+        <div className="flex items-baseline justify-between gap-3 mb-5">
+          <h2 className="section-title !text-2xl">This week</h2>
           {avgSessionMinutes !== null && (
-            <span className="text-ink-faint text-xs">Avg session: {avgSessionMinutes}m</span>
+            <span className="num text-xs text-ink-muted">Avg session: {avgSessionMinutes}m</span>
           )}
         </div>
         <WeeklyBars breakdown={weekSummary?.dailyBreakdown ?? {}} today={getDayOfWeek(today)} />
-      </div>
+      </section>
 
-      <div>
-        <h6 className="eyebrow mb-2.5">Cardio</h6>
+      <section>
+        <h2 className="section-title !text-2xl mb-5">Cardio</h2>
         <CardioSummary />
-      </div>
+      </section>
 
-      <div>
-        <h6 className="eyebrow mb-2.5">Muscle balance (last 4 weeks)</h6>
+      <section>
+        <h2 className="section-title !text-2xl mb-5">
+          Muscle balance <span className="eyebrow align-middle">(last 4 weeks)</span>
+        </h2>
         <MuscleBalance data={muscleBalanceData} />
-      </div>
+      </section>
 
-      <div>
-        <h6 className="eyebrow mb-2.5">Exercise progress</h6>
+      <section>
+        <h2 className="section-title !text-2xl mb-5">Exercise progress</h2>
 
         {exercisesWithHistory.length === 0 ? (
-          <div className="card-pad text-center py-12">
-            <div className="empty-blob"><TrendingUp size={22} strokeWidth={1.75} /></div>
-            <p className="text-ink font-semibold">No exercises logged yet</p>
-            <p className="text-ink-muted text-sm mt-1">Complete a workout in Train to see progress here.</p>
+          <div className="border-t border-surface-border pt-6 pb-2 flex items-start gap-4">
+            <TrendingUp size={40} strokeWidth={1.25} className="text-zone flex-none" aria-hidden="true" />
+            <div>
+              <p className="display text-xl text-ink">No exercises logged yet</p>
+              <p className="text-ink-muted text-sm mt-1.5 max-w-[30ch]">Complete a workout in Train to see progress here.</p>
+            </div>
           </div>
         ) : (
           <>
-            <div className="flex gap-2 overflow-x-auto no-scrollbar mb-3 pb-1">
+            <div className="flex gap-2 overflow-x-auto no-scrollbar mb-6 pb-1 -mx-1 px-1">
               {exercisesWithHistory.map((ex) => (
                 <button
                   key={ex.id}
@@ -159,8 +167,8 @@ export function ProgressGraphs() {
                   aria-pressed={selectedExercise === ex.id}
                   className={
                     selectedExercise === ex.id
-                      ? 'flex-none px-3.5 py-1.5 chip chip-on'
-                      : 'flex-none px-3.5 py-1.5 chip'
+                      ? 'flex-none min-h-11 px-3.5 chip chip-on'
+                      : 'flex-none min-h-11 px-3.5 chip'
                   }
                 >
                   {ex.name}
@@ -168,54 +176,48 @@ export function ProgressGraphs() {
               ))}
             </div>
 
-            <div className="space-y-5">
+            <div className="space-y-6">
               {personalRecord && (personalRecord.maxWeight !== null || personalRecord.maxReps !== null) && (
-                <div className="grid grid-cols-3 gap-2.5">
-                  <div className="stat-tile !p-3.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted flex items-center gap-1">
-                      Best Weight
-                    </p>
+                <div className="stat-row grid-cols-3">
+                  <div className="stat !flex-col">
+                    <p className="stat-label">Best Weight</p>
                     {personalRecord.maxWeight !== null ? (
-                      <p className="num text-xl font-semibold text-ink mt-1">
+                      <p className="stat-num !text-[1.75rem] sm:!text-4xl !text-mark">
                         {formatWeight(personalRecord.maxWeight, weightUnit)}
-                        <span className="text-sm text-ink-muted font-semibold">{weightUnit}</span>
+                        <span className="text-sm text-ink-muted font-semibold ml-0.5">{weightUnit}</span>
                       </p>
                     ) : (
-                      <p className="text-sm text-ink-faint mt-1">No weight logged</p>
+                      <p className="text-sm text-ink-faint">No weight logged</p>
                     )}
                     {personalRecord.maxWeightReps && (
-                      <p className="text-xs text-ink-muted mt-0.5">× {personalRecord.maxWeightReps} reps</p>
+                      <p className="num text-xs text-ink-faint">× {personalRecord.maxWeightReps} reps</p>
                     )}
                   </div>
-                  <div className="stat-tile !p-3.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted flex items-center gap-1">
-                      Best Reps
-                    </p>
+                  <div className="stat !flex-col">
+                    <p className="stat-label">Best Reps</p>
                     {personalRecord.maxReps !== null ? (
-                      <p className="num text-xl font-semibold text-ink mt-1">{personalRecord.maxReps}</p>
+                      <p className="stat-num !text-[1.75rem] sm:!text-4xl !text-mark">{personalRecord.maxReps}</p>
                     ) : (
-                      <p className="text-sm text-ink-faint mt-1">No reps logged</p>
+                      <p className="text-sm text-ink-faint">No reps logged</p>
                     )}
                     {personalRecord.maxRepsWeight != null && (
-                      <p className="text-xs text-ink-muted mt-0.5">
+                      <p className="num text-xs text-ink-faint">
                         @ {formatWeight(personalRecord.maxRepsWeight, weightUnit)}{weightUnit}
                       </p>
                     )}
                   </div>
-                  <div className="stat-tile !p-3.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted flex items-center gap-1">
-                      Est. 1RM
-                    </p>
+                  <div className="stat !flex-col">
+                    <p className="stat-label">Est. 1RM</p>
                     {oneRepMax !== null ? (
-                      <p className="num text-xl font-semibold text-ink mt-1">
+                      <p className="stat-num !text-[1.75rem] sm:!text-4xl">
                         {formatWeight(oneRepMax.estimated, weightUnit)}
-                        <span className="text-sm text-ink-muted font-semibold">{weightUnit}</span>
+                        <span className="text-sm text-ink-muted font-semibold ml-0.5">{weightUnit}</span>
                       </p>
                     ) : (
-                      <p className="text-sm text-ink-faint mt-1">No weight logged</p>
+                      <p className="text-sm text-ink-faint">No weight logged</p>
                     )}
                     {oneRepMax !== null && (
-                      <p className="text-xs text-ink-muted mt-0.5">
+                      <p className="num text-xs text-ink-faint">
                         from {formatWeight(oneRepMax.weightKg, weightUnit)}
                         {weightUnit} × {oneRepMax.reps}
                       </p>
@@ -231,22 +233,25 @@ export function ProgressGraphs() {
             </div>
           </>
         )}
-      </div>
+      </section>
 
-      <div>
-        <div className="flex items-center justify-between mb-2.5">
-          <h6 className="eyebrow">Body weight</h6>
-          <button className="text-accent-400 text-xs font-semibold" onClick={() => setShowLogWeight((v) => !v)}>
+      <section>
+        <div className="flex items-center justify-between gap-3 mb-5">
+          <h2 className="section-title !text-2xl">Body weight</h2>
+          <button
+            className={showLogWeight ? 'btn-ghost !px-2' : 'btn-ghost !px-2 !text-accent-400'}
+            onClick={() => setShowLogWeight((v) => !v)}
+          >
             {showLogWeight ? 'Cancel' : '+ Log weight'}
           </button>
         </div>
         {showLogWeight && (
-          <div className="mb-3">
+          <div className="mb-8">
             <BodyWeightLogForm />
           </div>
         )}
         <BodyWeightChart logs={bodyWeightLogs} />
-      </div>
+      </section>
     </div>
   )
 }

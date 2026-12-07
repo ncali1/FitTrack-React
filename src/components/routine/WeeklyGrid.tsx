@@ -5,8 +5,8 @@ import type { DayOfWeek } from '@/types'
 const DAYS: DayOfWeek[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
 
 /**
- * Renders a 7-day grid of the weekly routine. Each day card shows its assigned
- * exercises and highlights when selected.
+ * Renders a 7-day grid of the weekly routine. Each day is an open block under a hairline
+ * showing its assigned exercises; the selected day's rule turns heavy and green.
  */
 export function WeeklyGrid({
   selectedDay,
@@ -22,10 +22,10 @@ export function WeeklyGrid({
     exercises.find((e) => e.id === exerciseId)?.name || 'Unknown Exercise'
 
   return (
-    <div className="card-pad">
-      <h2 className="text-ink mb-5">Weekly Routine</h2>
+    <div>
+      <h2 className="section-title mb-4">Weekly Routine</h2>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-5">
         {DAYS.map((day) => {
           const dayExercises = selectRoutineForDay(routines, day)
           const active = selectedDay === day
@@ -33,13 +33,11 @@ export function WeeklyGrid({
             <div
               key={day}
               onClick={() => onSelectDay(day)}
-              className={
-                active
-                  ? 'p-4 rounded-xl border cursor-pointer transition-all border-accent-500 bg-accent-500/10'
-                  : 'p-4 rounded-xl border cursor-pointer transition-all border-surface-border bg-canvas-800 hover:border-ink-faint/50'
-              }
+              className={`py-4 cursor-pointer transition-colors duration-150 active:bg-surface-hover ${
+                active ? 'border-t-2 border-accent-500' : 'border-t border-surface-border'
+              }`}
             >
-              <h3 className="font-semibold text-sm mb-3 text-ink capitalize flex items-center justify-between">
+              <h3 className="display text-xl mb-3 text-ink flex items-center justify-between">
                 {day}
                 {dayExercises.length > 0 && (
                   <span className={`w-2 h-2 rounded-sm ${active ? 'bg-accent-500' : 'bg-mark-500'}`} />
@@ -47,18 +45,15 @@ export function WeeklyGrid({
               </h3>
 
               {dayExercises.length === 0 ? (
-                <div className="text-ink-faint text-xs">No exercises assigned</div>
+                <div className="text-ink-faint text-sm">No exercises assigned</div>
               ) : (
-                <div className="space-y-1.5">
+                <ul className="space-y-1">
                   {dayExercises.map((exerciseId) => (
-                    <div
-                      key={exerciseId}
-                      className="bg-surface-hover px-2.5 py-1.5 rounded-lg text-xs text-ink-muted truncate"
-                    >
+                    <li key={exerciseId} className="text-sm text-ink-muted truncate">
                       {getExerciseName(exerciseId)}
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
             </div>
           )

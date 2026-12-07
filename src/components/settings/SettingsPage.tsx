@@ -6,6 +6,12 @@ import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 const REST_PRESETS = [30, 60, 90, 120, 180]
 
 /**
+ * Selected options are chips, not primary buttons: green fill marks the current choice,
+ * and the sheet keeps no competing solid call to action.
+ */
+const optionClass = (active: boolean) => `chip min-h-11 px-3 !text-xs${active ? ' chip-on' : ' text-ink'}`
+
+/**
  * Consolidated local-device preferences: weight unit, default rest timer duration,
  * workout reminders, and data export/import. Portaled to document.body (same as
  * ChangePasswordModal) to avoid TopBar's backdrop-blur creating a containing block that
@@ -29,30 +35,30 @@ export function SettingsPage({ onClose }: { onClose: () => void }) {
       }}
     >
       <div className="modal-panel">
-        <div className="p-6">
-          <div className="section-header mb-5">
-            <h2 className="text-ink">Settings</h2>
-            <button onClick={onClose} className="btn-icon" aria-label="Close">
-              <X size={18} strokeWidth={2} />
+        <div className="px-5 pt-5 pb-6 sm:px-6">
+          <div className="section-header mb-4">
+            <h2 className="display text-4xl text-ink">Settings</h2>
+            <button onClick={onClose} className="btn-icon -mr-2.5" aria-label="Close">
+              <X size={20} strokeWidth={2} />
             </button>
           </div>
 
-          <div className="space-y-6">
+          <div className="list-ruled">
             {/* Weight unit */}
-            <div>
+            <div className="py-5">
               <span className="field-label">Weight Unit</span>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-2 gap-1.5">
                 <button
                   onClick={() => weightUnit !== 'kg' && toggleWeightUnit()}
                   aria-pressed={weightUnit === 'kg'}
-                  className={weightUnit === 'kg' ? 'btn-primary flex-1' : 'btn-secondary flex-1'}
+                  className={optionClass(weightUnit === 'kg')}
                 >
                   Kilograms (kg)
                 </button>
                 <button
                   onClick={() => weightUnit !== 'lb' && toggleWeightUnit()}
                   aria-pressed={weightUnit === 'lb'}
-                  className={weightUnit === 'lb' ? 'btn-primary flex-1' : 'btn-secondary flex-1'}
+                  className={optionClass(weightUnit === 'lb')}
                 >
                   Pounds (lb)
                 </button>
@@ -60,15 +66,15 @@ export function SettingsPage({ onClose }: { onClose: () => void }) {
             </div>
 
             {/* Rest timer duration */}
-            <div>
+            <div className="py-5">
               <span className="field-label">Default Rest Timer</span>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-5 gap-1.5">
                 {REST_PRESETS.map((seconds) => (
                   <button
                     key={seconds}
                     onClick={() => setRestDuration(seconds)}
                     aria-pressed={restDuration === seconds}
-                    className={restDuration === seconds ? 'btn-primary !px-3 !py-1.5 text-xs' : 'btn-secondary !px-3 !py-1.5 text-xs'}
+                    className={`${optionClass(restDuration === seconds)} !text-sm`}
                   >
                     {seconds}s
                   </button>
@@ -77,19 +83,19 @@ export function SettingsPage({ onClose }: { onClose: () => void }) {
             </div>
 
             {/* Workout reminders */}
-            <div>
+            <div className="py-5">
               <span className="field-label">Workout Reminders</span>
               <button
                 onClick={() => setRemindersEnabled(!remindersEnabled)}
                 aria-pressed={remindersEnabled === true}
-                className={remindersEnabled === true ? 'btn-primary w-full' : 'btn-secondary w-full'}
+                className={`${optionClass(remindersEnabled === true)} w-full`}
               >
                 {remindersEnabled === true ? 'Enabled' : 'Disabled'}
               </button>
             </div>
 
             {/* Data export / import */}
-            <div>
+            <div className="py-5">
               <span className="field-label">Backup</span>
               <BackupControls />
             </div>

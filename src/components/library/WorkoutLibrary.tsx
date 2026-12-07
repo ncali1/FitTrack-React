@@ -50,6 +50,22 @@ interface LibraryItem {
   exercise?: Exercise
 }
 
+/**
+ * Splits an already region-sorted list into runs that share a body region, for the
+ * section headings. Exercises whose first muscle isn't one of the chip regions go under "Other".
+ */
+function groupByRegion(items: LibraryItem[]): { region: string; items: LibraryItem[] }[] {
+  const sections: { region: string; items: LibraryItem[] }[] = []
+  for (const item of items) {
+    const region = regionOf(item.targetMuscleGroups[0] ?? '')
+    const label = REGION_ORDER.includes(region) ? region : 'Other'
+    const last = sections[sections.length - 1]
+    if (last?.region === label) last.items.push(item)
+    else sections.push({ region: label, items: [item] })
+  }
+  return sections
+}
+
 /** Built-in entries plus the user's custom exercises, as one list ordered by body region. */
 function buildLibrary(exercises: Exercise[]): LibraryItem[] {
   const catalogItems: LibraryItem[] = WORKOUT_LIBRARY.map((workout) => {
@@ -205,31 +221,83 @@ export function WorkoutLibrary() {
   const selectedExerciseId = selectedDetail?.exercise?.id
   const isCustom = selectedDetail !== null && !selectedDetail.catalog
 
+  /** One row of the list view: the name large, its targets and muscles in mono beneath. */
+  const renderRow = (workout: LibraryItem) => (
+    <div
+      key={workout.key}
+      onClick={() => setSelectedKey(workout.key)}
+      role="button"
+      className="list-row row-press gap-4 px-3 py-4 cursor-pointer"
+    >
+      <div className="flex-1 min-w-0">
+        <h3 className="text-xl font-extrabold leading-none truncate">{workout.name}</h3>
+        <div className="mt-2 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted truncate">
+          <span className="num text-[13px] font-semibold text-ink">
+            {workout.targetSets}×{workout.targetReps}
+          </span>{' '}
+          · {workout.targetMuscleGroups.slice(0, 2).join(', ')}
+        </div>
+      </div>
+      {!workout.catalog && <span className="badge-muted flex-none">Custom</span>}
+      <ChevronRight size={18} strokeWidth={2} className="text-ink-faint flex-none" />
+    </div>
+  )
+
+  /** One tile of the grid view: the figure standing open on the ground, name and targets under it. */
+  const renderTile = (workout: LibraryItem) => (
+    <div
+      key={workout.key}
+      onClick={() => setSelectedKey(workout.key)}
+      role="button"
+      className="relative flex flex-col pb-3 border-b border-surface-border row-press cursor-pointer"
+    >
+      {!workout.catalog && <span className="badge-muted absolute top-0 left-0 z-10">Custom</span>}
+      <div aria-hidden="true">
+        <FigureThumbnail
+          targetMuscleGroups={workout.targetMuscleGroups}
+          pattern={workout.catalog?.movementPattern}
+          move={workout.catalog?.figureMove}
+        />
+      </div>
+      <h3 className="text-base font-extrabold leading-[1.05] line-clamp-2 mt-2">{workout.name}</h3>
+      <div className="mt-auto pt-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted truncate">
+        <span className="num font-semibold text-ink">
+          {workout.targetSets}×{workout.targetReps}
+        </span>{' '}
+        · {workout.targetMuscleGroups[0]}
+      </div>
+    </div>
+  )
+
+  // Under "All" the list is cut into body regions, like the sections of a printed index; with
+  // a region chip on there is only one, so the heading would just repeat the chip.
+  const sections = selectedGroup === 'All' ? groupByRegion(filteredWorkouts) : [{ region: null, items: filteredWorkouts }]
+
   return (
-    <div className="space-y-4">
-      <div className="space-y-3">
+    <div className="space-y-6">
+      <div className="space-y-4">
         <div className="relative">
-          <Search size={16} strokeWidth={2} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint pointer-events-none" />
+          <Search size={18} strokeWidth={2} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search exercises"
             aria-label="Search workout library"
-            className="field-input !pl-10 !pr-9"
+            className="field-input !pl-11 !pr-11 !py-3 text-base"
           />
           {searchQuery !== '' && (
             <button
               onClick={() => setSearchQuery('')}
               aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-faint hover:text-ink"
+              className="absolute right-0 top-0 h-full w-11 flex items-center justify-center text-ink-faint hover:text-ink"
             >
-              <X size={16} strokeWidth={2} />
+              <X size={18} strokeWidth={2} />
             </button>
           )}
         </div>
 
-        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar">
           {FILTER_GROUPS.map((group) => (
             <button
               key={group}
@@ -237,8 +305,8 @@ export function WorkoutLibrary() {
               aria-pressed={selectedGroup === group}
               className={
                 selectedGroup === group
-                  ? 'flex-none px-3.5 py-1.5 chip chip-on'
-                  : 'flex-none px-3.5 py-1.5 chip'
+                  ? 'flex-none px-4 min-h-11 chip chip-on'
+                  : 'flex-none px-4 min-h-11 chip hover:text-ink hover:border-ink-faint'
               }
             >
               {group}
@@ -247,16 +315,17 @@ export function WorkoutLibrary() {
         </div>
       </div>
 
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-ink-muted">
-          {filteredWorkouts.length} {filteredWorkouts.length === 1 ? 'exercise' : 'exercises'}
-        </span>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setEditing('new')} className="btn-ghost !px-2.5 !py-1 text-xs">
-            <Plus size={14} strokeWidth={2.5} />
+      <div className="flex items-end justify-between gap-3">
+        <p className="flex items-baseline gap-2 min-w-0">
+          <span className="num text-4xl font-semibold text-ink leading-none">{filteredWorkouts.length}</span>
+          <span className="eyebrow">{filteredWorkouts.length === 1 ? 'exercise' : 'exercises'}</span>
+        </p>
+        <div className="flex items-center gap-1 flex-none">
+          <button onClick={() => setEditing('new')} className="btn-ghost !px-3 text-ink">
+            <Plus size={16} strokeWidth={2.5} className="text-accent" />
             Add exercise
           </button>
-          <div className="flex border border-surface-border rounded-sm" role="group" aria-label="Layout">
+          <div className="flex border-l border-surface-border pl-1" role="group" aria-label="Layout">
             {([
               ['list', List, 'List view'],
               ['grid', LayoutGrid, 'Grid view'],
@@ -268,11 +337,11 @@ export function WorkoutLibrary() {
                 aria-label={label}
                 className={
                   view === value
-                    ? 'w-9 h-8 flex items-center justify-center bg-surface-hover text-accent'
-                    : 'w-9 h-8 flex items-center justify-center text-ink-faint hover:text-ink'
+                    ? 'w-11 h-11 flex items-center justify-center rounded-sm bg-surface-hover text-accent transition-colors'
+                    : 'w-11 h-11 flex items-center justify-center rounded-sm text-ink-faint hover:text-ink transition-colors'
                 }
               >
-                <Icon size={16} strokeWidth={2} />
+                <Icon size={18} strokeWidth={2} />
               </button>
             ))}
           </div>
@@ -280,59 +349,29 @@ export function WorkoutLibrary() {
       </div>
 
       {filteredWorkouts.length === 0 ? (
-        <div className="border-y border-surface-border text-center py-14">
+        <div className="border-t border-surface-border text-center py-16">
           <div className="empty-blob"><Search size={22} strokeWidth={1.75} /></div>
-          <p className="text-ink font-semibold">No matches</p>
-          <p className="text-ink-muted text-sm mt-1">Try a different search term or muscle group.</p>
-        </div>
-      ) : view === 'grid' ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-          {filteredWorkouts.map((workout) => (
-            <div
-              key={workout.key}
-              onClick={() => setSelectedKey(workout.key)}
-              role="button"
-              className="relative flex flex-col border border-surface-border rounded-sm p-3 cursor-pointer active:bg-surface-hover"
-            >
-              {!workout.catalog && <span className="badge-muted absolute top-2 right-2 z-10">Custom</span>}
-              <div aria-hidden="true">
-                <FigureThumbnail targetMuscleGroups={workout.targetMuscleGroups} pattern={workout.catalog?.movementPattern} />
-              </div>
-              <h3 className="text-sm font-semibold normal-case tracking-normal text-ink leading-snug line-clamp-2 mt-2">
-                {workout.name}
-              </h3>
-              <div className="text-xs text-ink-muted mt-auto pt-1 truncate">
-                <span className="num">
-                  {workout.targetSets}×{workout.targetReps}
-                </span>{' '}
-                · {workout.targetMuscleGroups[0]}
-              </div>
-            </div>
-          ))}
+          <p className="display text-3xl text-ink">No matches</p>
+          <p className="text-ink-muted text-sm mt-2">Try a different search term or muscle group.</p>
         </div>
       ) : (
-        <div className="border-y border-surface-border divide-y divide-surface-border">
-          {filteredWorkouts.map((workout) => (
-            <div
-              key={workout.key}
-              onClick={() => setSelectedKey(workout.key)}
-              role="button"
-              className="flex items-center gap-3 py-3 min-h-14 cursor-pointer active:bg-surface-hover"
-            >
-              <div className="flex-1 min-w-0">
-                <h3 className="text-base font-semibold normal-case tracking-normal text-ink truncate">
-                  {workout.name}
-                </h3>
-                <div className="text-xs text-ink-muted mt-0.5 truncate">
-                  <span className="num">
-                    {workout.targetSets}×{workout.targetReps}
-                  </span>{' '}
-                  · {workout.targetMuscleGroups.slice(0, 2).join(', ')}
+        <div className="space-y-8">
+          {sections.map(({ region, items }) => (
+            <section key={region ?? 'all'}>
+              {region && (
+                <div className="flex items-baseline justify-between gap-3 mb-3">
+                  <h2 className="section-title text-2xl">{region}</h2>
+                  <span className="num text-xs text-ink-faint">{items.length}</span>
                 </div>
-              </div>
-              {!workout.catalog && <span className="badge-muted flex-none">Custom</span>}
-              <ChevronRight size={16} className="text-ink-faint flex-none" />
-            </div>
+              )}
+              {view === 'grid' ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-6 border-t border-surface-border pt-4">
+                  {items.map(renderTile)}
+                </div>
+              ) : (
+                <div className="list-ruled -mx-3">{items.map(renderRow)}</div>
+              )}
+            </section>
           ))}
         </div>
       )}
@@ -346,33 +385,39 @@ export function WorkoutLibrary() {
             }}
           >
             <div className="modal-panel">
-              <div className="p-6">
-                <h2 className="text-ink text-lg mb-1">{selectedDetail.name}</h2>
-                <p className="text-sm text-ink-muted mb-4">
-                  Target: {selectedDetail.targetSets}×{selectedDetail.targetReps}
-                </p>
+              <div className="px-6 pt-6">
+                <h2 className="text-4xl font-black leading-[0.9]">{selectedDetail.name}</h2>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-3">
+                  <p className="num text-sm font-semibold text-ink">
+                    Target: {selectedDetail.targetSets}×{selectedDetail.targetReps}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedDetail.targetMuscleGroups.map((group) => (
+                      <span key={group} className={`badge ${muscleGroupStyle(group).badge}`}>
+                        {group}
+                      </span>
+                    ))}
+                  </div>
+                </div>
                 {selectedDetail.description && (
-                  <p className="text-sm text-ink-muted mb-4">{selectedDetail.description}</p>
+                  <p className="text-sm text-ink-muted leading-relaxed mt-4">{selectedDetail.description}</p>
                 )}
-                <div className="mb-4">
-                  <ExercisePreview
-                    targetMuscleGroups={selectedDetail.targetMuscleGroups}
-                    pattern={selectedDetail.catalog?.movementPattern}
-                  />
-                  {isCustom && <p className="text-xs text-ink-faint mt-2">{CUSTOM_POSE_NOTE}</p>}
-                </div>
-                <div className="flex flex-wrap gap-1.5 mb-6">
-                  {selectedDetail.targetMuscleGroups.map((group) => (
-                    <span key={group} className={`badge ${muscleGroupStyle(group).badge}`}>
-                      {group}
-                    </span>
-                  ))}
-                </div>
+              </div>
+              {/* The figure gets the sheet's full width between hairlines: it's the one picture here. */}
+              <div className="mt-5 border-y border-surface-border">
+                <ExercisePreview
+                  targetMuscleGroups={selectedDetail.targetMuscleGroups}
+                  pattern={selectedDetail.catalog?.movementPattern}
+                  move={selectedDetail.catalog?.figureMove}
+                />
+              </div>
+              <div className="px-6 pt-5 pb-6">
+                {isCustom && <p className="text-xs text-ink-faint -mt-2 mb-5">{CUSTOM_POSE_NOTE}</p>}
                 {pickingRoutine ? (
-                  <div className="space-y-3">
-                    <span className="field-label">Add to routine</span>
+                  <div className="space-y-4">
+                    <p className="section-title">Add to routine</p>
                     {templates.length > 0 && (
-                      <ul className="divide-y divide-surface-border">
+                      <ul className="list-ruled -mx-6">
                         {templates.map((template) => {
                           const included = selectedExerciseId !== undefined && template.exerciseIds.includes(selectedExerciseId)
                           const count = template.exerciseIds.length
@@ -382,21 +427,21 @@ export function WorkoutLibrary() {
                                 onClick={() => handleAddToRoutine(template)}
                                 disabled={adding || included}
                                 aria-label={included ? `Already in ${template.name}` : `Add to ${template.name}`}
-                                className="w-full flex items-center justify-between gap-3 py-2.5 text-left disabled:opacity-60"
+                                className="w-full list-row row-press justify-between px-6 text-left disabled:opacity-60 disabled:hover:bg-transparent"
                               >
                                 <span className="min-w-0">
-                                  <span className="block text-sm text-ink truncate">{template.name}</span>
-                                  <span className="block text-[11px] text-ink-muted">
+                                  <span className="block text-base font-semibold text-ink truncate">{template.name}</span>
+                                  <span className="block font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted mt-0.5">
                                     {count} {count === 1 ? 'exercise' : 'exercises'}
                                   </span>
                                 </span>
                                 {included ? (
-                                  <span className="flex items-center gap-1 text-xs text-ink-muted flex-none">
+                                  <span className="flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-ink-muted flex-none">
                                     <Check size={14} strokeWidth={2.5} />
                                     Added
                                   </span>
                                 ) : (
-                                  <span className="text-xs font-semibold text-accent flex-none">Add</span>
+                                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-accent flex-none">Add</span>
                                 )}
                               </button>
                             </li>

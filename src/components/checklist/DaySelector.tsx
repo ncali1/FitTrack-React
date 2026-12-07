@@ -57,8 +57,8 @@ export function DaySelector({
   return (
     <div className="flex flex-col gap-3">
       {/* Date display */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-ink">{formatSelectedDate(selectedDate)}</h1>
+      <div className="flex items-start justify-between gap-3">
+        <h1 className="page-title !text-5xl !mb-1 text-balance">{formatSelectedDate(selectedDate)}</h1>
         {!isToday && (
           <button
             onClick={() => onSelectedDateChange(today)}
@@ -70,15 +70,15 @@ export function DaySelector({
       </div>
 
       {/* Day navigation buttons */}
-      <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+      <div className="flex gap-1 overflow-x-auto no-scrollbar border-y border-surface-border py-1.5">
         {recentDays().map((day) => (
           <button
             key={day.dateString}
             onClick={() => onSelectedDateChange(day.dateString)}
             className={
               day.dateString === selectedDate
-                ? 'flex-1 min-w-11 flex flex-col items-center py-2 rounded-sm border transition-colors bg-accent-500 border-accent-500 text-canvas-950'
-                : 'flex-1 min-w-11 flex flex-col items-center py-2 rounded-sm border transition-colors border-surface-border text-ink-muted hover:border-ink-faint'
+                ? 'flex-1 min-w-11 flex flex-col items-center py-2 rounded-sm transition-colors bg-accent-500 text-canvas-950'
+                : 'flex-1 min-w-11 flex flex-col items-center py-2 rounded-sm transition-colors text-ink-muted hover:text-ink hover:bg-surface-hover'
             }
           >
             <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em]">{day.dayLabel}</span>

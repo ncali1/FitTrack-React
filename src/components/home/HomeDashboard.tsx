@@ -19,12 +19,15 @@ import {
 } from '@/utils/calculations'
 import { formatWeight } from '@/utils/units'
 import { BackupReminder } from './BackupReminder'
+import { WeekStrip } from './WeekStrip'
 
 /**
- * Landing "Home" tab, laid out like the top of a logbook page: a date/week stamp, today's
- * numbered exercise list with target sets×reps (or a rest-day note), and a ruled row of
- * three stats (training streak, this week's completion, latest body weight), then a
- * backup reminder when one is due.
+ * Landing "Home" tab, laid out like the top of a logbook page. Today's plan is the hero: a
+ * page-size headline, the numbered exercises with target sets×reps, and "Start workout" as
+ * the screen's one solid action (or a rest-day note). Below it the week reads at a glance
+ * as a big completion figure over a day-by-day strip, then an open stat row (streak,
+ * latest body weight) and a backup reminder when one is due. Week completion moved out of
+ * the stat row so it can show its shape, not just a percentage.
  * Reuses the same stores/calculations as Train/Progress rather than tracking its own
  * copy of any of this data.
  */
@@ -96,71 +99,90 @@ export function HomeDashboard() {
   const weekNumber = getIsoWeek(todayStr)
 
   return (
-    <div className="space-y-6">
-      <header>
-        <div className="flex items-baseline justify-between eyebrow">
-          <span>{dateStamp}</span>
-          <span>Wk {weekNumber}</span>
-        </div>
-        <div className="rule-heavy mt-2" />
+    <div className="space-y-10">
+      <header className="flex items-baseline justify-between eyebrow">
+        <span>{dateStamp}</span>
+        <span>Wk {weekNumber}</span>
       </header>
 
       {isRestDay ? (
         <section aria-labelledby="today-heading">
-          <h1 id="today-heading" className="text-4xl">
+          <h1 id="today-heading" className="page-title !mb-0 max-w-[11ch]">
             Rest day
           </h1>
-          <p className="eyebrow mt-2">Nothing scheduled · recovery is part of the plan</p>
+          <p className="text-base text-ink-muted mt-5 max-w-[30ch]">Nothing scheduled · recovery is part of the plan</p>
           {lastWorkoutSession && (
-            <>
-              <div className="rule mt-5" />
-              <button className="btn-secondary w-full mt-5" disabled={repeating} onClick={handleRepeatLastWorkout}>
-                {repeating ? 'Adding...' : 'Repeat last workout'}
-              </button>
-            </>
+            <button className="btn-secondary w-full mt-6" disabled={repeating} onClick={handleRepeatLastWorkout}>
+              {repeating ? 'Adding...' : 'Repeat last workout'}
+            </button>
           )}
         </section>
       ) : (
         <section aria-labelledby="today-heading">
-          <h1 id="today-heading" className="text-4xl">
+          <h1 id="today-heading" className="page-title !mb-0 max-w-[11ch]">
             Today's training
           </h1>
-          <p className="eyebrow mt-2">
+          <p className="eyebrow mt-5">
             {todayExercises.length} exercise{todayExercises.length === 1 ? '' : 's'}
+            <span className="text-ink-faint"> · sets×reps</span>
           </p>
-          <ol className="mt-4 border-y border-surface-border divide-y divide-surface-border">
+          <ol className="list-ruled mt-3">
             {todayExercises.map((ex, i) => (
-              <li key={ex.id} className="flex items-baseline gap-3 py-2.5">
-                <span className="num text-xs text-ink-faint w-5">{String(i + 1).padStart(2, '0')}</span>
-                <span className="flex-1 min-w-0 truncate text-ink font-medium">{ex.name}</span>
-                <span className="num text-sm text-ink-muted">
+              <li key={ex.id} className="list-row">
+                <span className="num text-xs text-ink-faint w-6 flex-none">{String(i + 1).padStart(2, '0')}</span>
+                <span className="flex-1 min-w-0 truncate text-lg font-semibold leading-tight text-ink">{ex.name}</span>
+                <span className="num text-lg font-medium text-ink">
                   {ex.targetSets}×{ex.targetReps}
                 </span>
               </li>
             ))}
           </ol>
-          <button className="btn-primary w-full mt-5 !justify-between" onClick={() => setActiveTab('train')}>
+          <button
+            className="btn-primary w-full mt-6 min-h-14 text-base !justify-between"
+            onClick={() => setActiveTab('train')}
+          >
             Start workout
-            <ArrowRight size={18} strokeWidth={2.25} aria-hidden="true" />
+            <ArrowRight size={20} strokeWidth={2.25} aria-hidden="true" />
           </button>
         </section>
       )}
 
-      <dl className="grid grid-cols-3 border-y border-surface-border divide-x divide-surface-border">
-        <div className="py-3 pr-3">
-          <dt className="eyebrow">Streak</dt>
-          <dd className="num text-2xl font-semibold text-ink mt-1">{streak}</dd>
-          <dd className="text-xs text-ink-faint">days</dd>
+      <section aria-labelledby="week-heading" className="space-y-4">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <h2 id="week-heading" className="section-title">
+              This week
+            </h2>
+            {weekSummary && weekSummary.totalAssignedWorkouts > 0 && (
+              <p className="eyebrow mt-2">
+                {weekSummary.totalCompletedWorkouts} of {weekSummary.totalAssignedWorkouts} exercises
+              </p>
+            )}
+          </div>
+          <p className="flex items-baseline gap-1.5">
+            <span className={`num text-5xl font-semibold leading-none ${weekCompletionPct === 100 ? 'text-mark-500' : 'text-ink'}`}>
+              {weekCompletionPct}%
+            </span>
+            <span className="eyebrow">done</span>
+          </p>
         </div>
-        <div className="py-3 px-3">
-          <dt className="eyebrow">Week</dt>
-          <dd className="num text-2xl font-semibold text-ink mt-1">{weekCompletionPct}%</dd>
-          <dd className="text-xs text-ink-faint">done</dd>
+        <WeekStrip breakdown={weekSummary?.dailyBreakdown ?? {}} today={getDayOfWeek(todayStr)} />
+      </section>
+
+      <dl className="stat-row grid-cols-2">
+        <div className="stat">
+          <dt className="stat-label">Streak</dt>
+          <dd className="stat-num flex flex-wrap items-baseline gap-x-1.5">
+            {streak}
+            <span className="font-mono text-xs font-medium tracking-normal text-ink-faint">days</span>
+          </dd>
         </div>
-        <div className="py-3 pl-3">
-          <dt className="eyebrow">Body wt</dt>
-          <dd className="num text-2xl font-semibold text-ink mt-1">{bodyWeightDisplay}</dd>
-          <dd className="num text-xs text-ink-faint">{deltaDisplay}</dd>
+        <div className="stat">
+          <dt className="stat-label">Body wt</dt>
+          <dd className="stat-num flex flex-wrap items-baseline gap-x-1.5">
+            {bodyWeightDisplay}
+            <span className="font-mono text-xs font-medium tracking-normal text-ink-faint">{deltaDisplay}</span>
+          </dd>
         </div>
       </dl>
 

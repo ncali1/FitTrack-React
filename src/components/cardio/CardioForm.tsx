@@ -15,7 +15,8 @@ const parse = (value: string): number | undefined => (value.trim() === '' ? unde
 
 /**
  * Modal for logging a cardio session, or editing / deleting an existing one. Distance is
- * entered in the user's distance unit and stored in km; pace or speed is previewed live.
+ * entered in the user's distance unit and stored in km; pace or speed is previewed live as a
+ * plain mono readout (not a fake input), so it can't be mistaken for a field to fill in.
  */
 export function CardioForm({
   session,
@@ -112,9 +113,9 @@ export function CardioForm({
       }}
     >
       <div className="modal-panel" role="dialog" aria-label={session ? 'Edit cardio' : 'Log cardio'}>
-        <form onSubmit={handleSubmit} className="p-6 space-y-5" noValidate>
+        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-5" noValidate>
           <div className="section-header">
-            <h2 className="text-ink">{session ? 'Edit cardio' : 'Log cardio'}</h2>
+            <h2 className="section-title !text-3xl">{session ? 'Edit cardio' : 'Log cardio'}</h2>
             <button type="button" onClick={onClose} className="btn-icon" aria-label="Close">
               <X size={18} strokeWidth={2} />
             </button>
@@ -122,14 +123,14 @@ export function CardioForm({
 
           <div>
             <span className="field-label">Type</span>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {CARDIO_TYPE_ORDER.map((option) => (
                 <button
                   key={option}
                   type="button"
                   onClick={() => setType(option)}
                   aria-pressed={type === option}
-                  className={type === option ? 'chip chip-on px-3' : 'chip px-3'}
+                  className={type === option ? 'chip chip-on min-h-11 px-3.5' : 'chip min-h-11 px-3.5'}
                 >
                   {CARDIO_TYPES[option].label}
                 </button>
@@ -141,7 +142,7 @@ export function CardioForm({
             <label htmlFor="cardio-date" className="field-label">
               Date
             </label>
-            <input id="cardio-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="field-input" />
+            <input id="cardio-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="field-input min-h-11" />
           </div>
 
           <div>
@@ -155,7 +156,7 @@ export function CardioForm({
                 onChange={(e) => setMinutes(e.target.value)}
                 placeholder="Minutes"
                 aria-label="Minutes"
-                className="field-input"
+                className="field-input min-h-12 text-xl"
               />
               <input
                 type="number"
@@ -166,7 +167,7 @@ export function CardioForm({
                 onChange={(e) => setSeconds(e.target.value)}
                 placeholder="Seconds"
                 aria-label="Seconds"
-                className="field-input"
+                className="field-input min-h-12 text-xl"
               />
             </div>
           </div>
@@ -190,7 +191,7 @@ export function CardioForm({
             </div>
             <div>
               <span className="field-label">{CARDIO_TYPES[type].measure === 'speed' ? 'Speed' : 'Pace'}</span>
-              <div className="field-input !bg-transparent text-ink-muted" aria-live="polite" data-testid="cardio-pace">
+              <div className={`num min-h-11 flex items-center border-b border-surface-border text-xl ${pace ? 'text-ink' : 'text-ink-faint'}`} aria-live="polite" data-testid="cardio-pace">
                 {pace ?? '—'}
               </div>
             </div>
@@ -247,7 +248,7 @@ export function CardioForm({
             </p>
           )}
 
-          <div className="flex gap-3">
+          <div className="flex gap-3 pt-1">
             {session && (
               <button type="button" onClick={handleDelete} className="btn-danger" aria-label="Delete cardio session">
                 <Trash2 size={16} strokeWidth={2} />

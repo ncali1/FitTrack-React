@@ -11,9 +11,9 @@ import {
   Legend,
 } from 'chart.js'
 import { useSettingsStore } from '@/stores/settings'
-import { fromKg } from '@/utils/units'
+import { formatWeight, fromKg } from '@/utils/units'
 import type { BodyWeightLog } from '@/types'
-import { chartTheme } from '@/components/progress/chartTheme'
+import { chartTheme, emphasisePoints } from '@/components/progress/chartTheme'
 
 Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Filler, Tooltip, Legend)
 
@@ -28,7 +28,8 @@ function formatLabel(dateStr: string): string {
  * Renders a Chart.js line chart of every logged body weight entry, in chronological
  * order, displayed in the user's preferred unit (kg/lb). Unlike WeightChart (which
  * shows weekly-aggregated exercise performance), this plots raw log entries with no
- * bucketing.
+ * bucketing. The latest reading leads as a big figure (with the change since the first
+ * entry) and is the green point on the line, so "where am I now" reads before the trend.
  */
 export function BodyWeightChart({ logs }: { logs: BodyWeightLog[] }) {
   const theme = chartTheme()
@@ -36,27 +37,53 @@ export function BodyWeightChart({ logs }: { logs: BodyWeightLog[] }) {
 
   const sortedLogs = [...logs].sort((a, b) => a.date.localeCompare(b.date))
   const hasData = sortedLogs.length > 0
+  const values = sortedLogs.map((l) => fromKg(l.weightKg, weightUnit))
+  const first = sortedLogs[0]
+  const latest = sortedLogs[sortedLogs.length - 1]
+  const changeKg = first && latest && sortedLogs.length > 1 ? latest.weightKg - first.weightKg : null
 
   return (
-    <div className="card-pad">
-      <h3 className="eyebrow mb-4">
+    <div>
+      {latest && (
+        <div className={`stat-row mb-6 ${changeKg === null ? 'grid-cols-1' : 'grid-cols-2'}`}>
+          <div className="stat">
+            <p className="stat-num sm:!text-5xl">
+              {formatWeight(latest.weightKg, weightUnit)}
+              <span className="text-lg text-ink-muted ml-1">{weightUnit}</span>
+            </p>
+            <p className="stat-label">Latest · {formatLabel(latest.date)}</p>
+          </div>
+          {changeKg !== null && (
+            <div className="stat">
+              <p className="stat-num sm:!text-5xl">
+                {changeKg >= 0 ? '+' : '−'}
+                {formatWeight(Math.abs(changeKg), weightUnit)}
+                <span className="text-lg text-ink-muted ml-1">{weightUnit}</span>
+              </p>
+              <p className="stat-label">Since {formatLabel(first!.date)}</p>
+            </div>
+          )}
+        </div>
+      )}
+      <h3 className="display text-lg text-ink mb-4">
         Body Weight Over Time ({weightUnit})
       </h3>
       {!hasData ? (
-        <div className="flex items-center justify-center py-12 text-ink-faint text-sm">No body weight logged yet</div>
+        <p className="py-8 text-ink-faint text-sm">No body weight logged yet</p>
       ) : (
-        <div className="relative h-64">
+        <div className="relative h-56">
           <Line
             data={{
               labels: sortedLogs.map((l) => formatLabel(l.date)),
               datasets: [
                 {
                   label: `Body Weight (${weightUnit})`,
-                  data: sortedLogs.map((l) => fromKg(l.weightKg, weightUnit)),
+                  data: values,
                   borderColor: theme.line,
                   backgroundColor: theme.fill,
                   ...theme.point,
-                  borderWidth: 2,
+                  ...emphasisePoints(values, theme),
+                  borderWidth: theme.lineWidth,
                   tension: theme.tension,
                   fill: true,
                 },
@@ -75,10 +102,12 @@ export function BodyWeightChart({ logs }: { logs: BodyWeightLog[] }) {
               scales: {
                 y: {
                   grid: theme.grid,
+                  border: theme.border,
                   ticks: theme.ticks,
                 },
                 x: {
                   grid: { display: false },
+                  border: theme.border,
                   ticks: theme.ticks,
                 },
               },

@@ -3,38 +3,36 @@ import type { MuscleGroupSets } from '@/utils/muscleBalance'
 
 /**
  * Horizontal bar list of completed sets per muscle group over the active time range —
- * surfaces which muscle groups are getting trained and which are being neglected, using
- * the same per-group colors as exercise tags elsewhere in the app.
+ * surfaces which muscle groups are getting trained and which are being neglected. Set as a
+ * ruled list: group name in condensed caps, a thick square bar, the set count in mono.
  */
 export function MuscleBalance({ data }: { data: MuscleGroupSets[] }) {
   if (data.length === 0) {
     return (
-      <div className="card-pad text-center py-8">
-        <p className="text-ink-muted text-sm">No completed sets in this range yet.</p>
-      </div>
+      <p className="border-t border-surface-border pt-4 text-ink-muted text-sm">No completed sets in this range yet.</p>
     )
   }
 
   const max = Math.max(...data.map((d) => d.sets))
 
   return (
-    <div className="card-pad space-y-3">
+    <ul className="list-ruled">
       {data.map(({ group, sets }) => (
-        <div key={group} className="flex items-center gap-3">
-          <span className={`text-xs font-medium w-20 flex-none truncate ${muscleGroupStyle(group).text}`}>
+        <li key={group} className="flex items-center gap-3 py-2.5">
+          <span className={`display text-sm w-24 flex-none truncate ${muscleGroupStyle(group).text}`}>
             {group}
           </span>
-          <div className="flex-1 h-2 rounded-sm bg-canvas-800 overflow-hidden">
+          <div className="flex-1 h-3">
             <div
-              className={`h-full rounded-sm ${muscleGroupStyle(group).bar}`}
+              className={`h-full ${muscleGroupStyle(group).bar}`}
               style={{ width: `${(sets / max) * 100}%` }}
             />
           </div>
-          <span className="num text-xs text-ink-muted w-14 flex-none text-right">
+          <span className="num text-sm text-ink w-16 flex-none text-right">
             {sets} set{sets === 1 ? '' : 's'}
           </span>
-        </div>
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }

@@ -18,11 +18,11 @@ const DAYS = [
 ]
 
 /**
- * Full-screen "Weekly plan" editor: one expandable card per day of the week, each
+ * Full-screen "Weekly plan" editor: one expandable block per day of the week, each
  * showing its currently assigned routines and individual exercises as removable chips
  * and, when expanded, toggle-grids of every routine and of the whole exercise library to
  * add more. Always edits the active program — switching *which* program is active
- * happens in Profile, one level up.
+ * happens in Profile, one level up, so the header names the program being edited.
  */
 export function RoutineBuilder({ onClose }: { onClose: () => void }) {
   useBodyScrollLock()
@@ -69,55 +69,63 @@ export function RoutineBuilder({ onClose }: { onClose: () => void }) {
     // z-55, deliberately below .modal-overlay's z-60 — DayPlanCard doesn't open a modal
     // itself, but staying under that threshold keeps this sheet consistent with
     // RoutineEditor, the other full-screen sheet.
-    <div className="fixed inset-0 z-[55] bg-canvas flex flex-col">
-      <div className="flex-none pwa-safe-top flex items-center justify-between px-5 py-4 border-b border-surface-border">
-        <h3 className="text-ink">Weekly plan</h3>
-        <button onClick={onClose} className="btn-icon" aria-label="Close">
-          <X size={18} strokeWidth={2} />
-        </button>
+    <div className="fixed inset-0 z-[55] bg-canvas flex flex-col border-t-2 border-t-zone">
+      {/* pwa-safe-* set padding outright, so the spacing lives on an inner element. */}
+      <div className="flex-none pwa-safe-top">
+        <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
+          <div className="min-w-0">
+            <h2 className="display text-4xl text-ink">Weekly plan</h2>
+            {activeRoutine && <div className="text-sm text-ink-muted truncate mt-1.5">{activeRoutine.name}</div>}
+          </div>
+          <button onClick={onClose} className="btn-icon -mr-2.5 flex-none" aria-label="Close">
+            <X size={20} strokeWidth={2} />
+          </button>
+        </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 space-y-3 pwa-safe-bottom">
-        {error && (
-          <div className="alert-error">
-            <p className="text-red-400 text-sm">{error}</p>
-            <button
-              type="button"
-              onClick={() => setError(null)}
-              className="text-red-400 hover:text-red-300 ml-2 text-lg leading-none"
-              aria-label="Dismiss error"
-            >
-              &times;
-            </button>
-          </div>
-        )}
+      <div className="flex-1 overflow-y-auto overscroll-contain pwa-safe-bottom">
+        <div className="px-5 pb-8">
+          {error && (
+            <div className="alert-error my-3">
+              <p className="text-red-400 text-sm">{error}</p>
+              <button
+                type="button"
+                onClick={() => setError(null)}
+                className="btn-icon !text-red-400 hover:!text-red-300 -my-2 -mr-2 text-2xl leading-none"
+                aria-label="Dismiss error"
+              >
+                &times;
+              </button>
+            </div>
+          )}
 
-        {DAYS.map((day) => {
-          const assignedIds = activeRoutine?.weeklyAssignments[day.key] ?? []
-          const assignedExercises = assignedIds
-            .map((id) => exercises.find((e) => e.id === id))
-            .filter((ex): ex is NonNullable<typeof ex> => ex !== undefined)
-          const assignedTemplates = (activeRoutine?.weeklyTemplates?.[day.key] ?? [])
-            .map((id) => templates.find((t) => t.id === id))
-            .filter((t): t is NonNullable<typeof t> => t !== undefined)
+          {DAYS.map((day) => {
+            const assignedIds = activeRoutine?.weeklyAssignments[day.key] ?? []
+            const assignedExercises = assignedIds
+              .map((id) => exercises.find((e) => e.id === id))
+              .filter((ex): ex is NonNullable<typeof ex> => ex !== undefined)
+            const assignedTemplates = (activeRoutine?.weeklyTemplates?.[day.key] ?? [])
+              .map((id) => templates.find((t) => t.id === id))
+              .filter((t): t is NonNullable<typeof t> => t !== undefined)
 
-          return (
-            <DayPlanCard
-              key={day.key}
-              label={day.label}
-              assignedTemplates={assignedTemplates}
-              assignedExercises={assignedExercises}
-              allTemplates={templates}
-              allExercises={exercises}
-              expanded={expandedDay === day.key}
-              onToggleExpand={() => setExpandedDay((d) => (d === day.key ? null : day.key))}
-              onAddTemplate={(templateId) => handleToggleTemplate(day.key, templateId, true)}
-              onRemoveTemplate={(templateId) => handleToggleTemplate(day.key, templateId, false)}
-              onAdd={(exerciseId) => handleAdd(day.key, exerciseId)}
-              onRemove={(exerciseId) => handleRemove(day.key, exerciseId)}
-            />
-          )
-        })}
+            return (
+              <DayPlanCard
+                key={day.key}
+                label={day.label}
+                assignedTemplates={assignedTemplates}
+                assignedExercises={assignedExercises}
+                allTemplates={templates}
+                allExercises={exercises}
+                expanded={expandedDay === day.key}
+                onToggleExpand={() => setExpandedDay((d) => (d === day.key ? null : day.key))}
+                onAddTemplate={(templateId) => handleToggleTemplate(day.key, templateId, true)}
+                onRemoveTemplate={(templateId) => handleToggleTemplate(day.key, templateId, false)}
+                onAdd={(exerciseId) => handleAdd(day.key, exerciseId)}
+                onRemove={(exerciseId) => handleRemove(day.key, exerciseId)}
+              />
+            )
+          })}
+        </div>
       </div>
     </div>,
     document.body
