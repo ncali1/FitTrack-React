@@ -29,3 +29,7 @@ dist-ssr
 
 # Claude Code agent worktrees (temporary checkouts of this repo)
 .claude/worktrees/
+
+# Local tool output
+.impeccable/
+.playwright-cli/
