@@ -142,6 +142,10 @@ export function aggregateProgressData(
         ? completedPerfs.reduce((sum, e) => sum + (e.actualReps ?? 0), 0) / completedPerfs.length
         : 0
 
+    const timedPerfs = completedPerfs.filter((e) => e.actualSeconds != null)
+    const averageSeconds =
+      timedPerfs.length > 0 ? timedPerfs.reduce((sum, e) => sum + (e.actualSeconds ?? 0), 0) / timedPerfs.length : 0
+
     const perfsWithWeight = completedPerfs.filter((e) => e.weight != null)
     const averageWeight =
       perfsWithWeight.length > 0
@@ -159,6 +163,7 @@ export function aggregateProgressData(
     return {
       weekStartDate: new Date(wsy!, wsm! - 1, wsd!),
       averageReps,
+      averageSeconds,
       averageWeight,
       completionCount,
       totalAssigned,

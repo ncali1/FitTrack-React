@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { formatDuration } from '@/utils/exerciseTarget'
 import { useRoutineStore } from '@/stores/routine'
 import { useWorkoutTemplatesStore } from '@/stores/workoutTemplates'
 import { useActiveProgram } from '@/hooks/useActiveProgram'
@@ -120,16 +121,14 @@ export function DailyChecklist() {
 
     let isWeightPR = false
     let isRepsPR = false
+    let isTimePR = false
     if (performance?.completed) {
       const allPerformances = performanceByExercise(exercise.id)
       const priorPerformances = allPerformances.filter((p) => p.timestamp !== performance.timestamp)
-      const flags = detectNewRecords(priorPerformances, {
-        weight: performance.weight,
-        actualReps: performance.actualReps,
-        isWarmup: performance.isWarmup,
-      })
+      const flags = detectNewRecords(priorPerformances, performance)
       isWeightPR = flags.isWeightPR
       isRepsPR = flags.isRepsPR
+      isTimePR = flags.isTimePR
     }
 
     return {
@@ -137,12 +136,14 @@ export function DailyChecklist() {
       exerciseName: exercise.name,
       targetSets: exercise.targetSets,
       targetReps: exercise.targetReps,
+      targetSeconds: exercise.targetSeconds,
       targetMuscleGroups: exercise.targetMuscleGroups,
       notes: exercise.notes,
       completed: performance?.completed ?? false,
       performance,
       isWeightPR,
       isRepsPR,
+      isTimePR,
     }
   })
 
@@ -180,20 +181,19 @@ export function DailyChecklist() {
   ) => {
     // Compute PR status against state *before* this submission is applied.
     const priorPerformances = performanceByExercise(exercise.id)
-    const { isWeightPR, isRepsPR } = detectNewRecords(priorPerformances, {
-      weight: performance.weight,
-      actualReps: performance.actualReps,
-      isWarmup: performance.isWarmup,
-    })
+    const { isWeightPR, isRepsPR, isTimePR } = detectNewRecords(priorPerformances, performance)
 
     const sessionId = await ensureSession()
     await logPerformance(sessionId, exercise.id, performance)
 
-    if (isWeightPR || isRepsPR) {
-      if (isWeightPR && isRepsPR) {
-        setPrMessage(`${exercise.name}: new best weight and reps!`)
+    const countPR = isRepsPR || isTimePR
+    if (isWeightPR || countPR) {
+      if (isWeightPR && countPR) {
+        setPrMessage(`${exercise.name}: new best weight and ${isTimePR ? 'hold' : 'reps'}!`)
       } else if (isWeightPR) {
         setPrMessage(`${exercise.name}: new heaviest weight — ${formatWeight(performance.weight, weightUnit)}${weightUnit}!`)
+      } else if (isTimePR) {
+        setPrMessage(`${exercise.name}: new longest hold — ${formatDuration(performance.actualSeconds!)}!`)
       } else {
         setPrMessage(`${exercise.name}: new best reps — ${performance.actualReps}!`)
       }
@@ -428,6 +428,7 @@ export function DailyChecklist() {
               exerciseName={activeExercise.name}
               targetSets={activeExercise.targetSets}
               targetReps={activeExercise.targetReps}
+              targetSeconds={activeExercise.targetSeconds}
               notes={activeExercise.notes}
               existingPerformance={existingPerformance}
               suggestion={activeExerciseSuggestion}

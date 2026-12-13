@@ -1,11 +1,18 @@
 import { describe, it, expect } from 'vitest'
 import { calculatePersonalRecord, detectNewRecords, countPersonalRecords } from './personalRecords'
 import { createMockExercisePerformance, createMockWorkoutSession } from '@/tests/factories'
+import type { WorkoutSession } from '@/types'
 
 describe('calculatePersonalRecord', () => {
   it('returns all-null when there is no history', () => {
     const record = calculatePersonalRecord([])
-    expect(record).toEqual({ maxWeight: null, maxWeightReps: null, maxReps: null, maxRepsWeight: null })
+    expect(record).toEqual({
+      maxWeight: null,
+      maxWeightReps: null,
+      maxReps: null,
+      maxRepsWeight: null,
+      maxSeconds: null,
+    })
   })
 
   it('ignores incomplete entries', () => {
@@ -48,7 +55,7 @@ describe('calculatePersonalRecord', () => {
 describe('detectNewRecords', () => {
   it('flags both a weight and reps PR on the very first logged performance', () => {
     const flags = detectNewRecords([], { weight: 50, actualReps: 10 })
-    expect(flags).toEqual({ isWeightPR: true, isRepsPR: true })
+    expect(flags).toEqual({ isWeightPR: true, isRepsPR: true, isTimePR: false })
   })
 
   it('flags a weight PR only when strictly exceeding the prior max', () => {
@@ -66,7 +73,7 @@ describe('detectNewRecords', () => {
 
   it('does not flag a PR when the candidate omits weight/reps entirely', () => {
     const prior = [createMockExercisePerformance({ weight: 50, actualReps: 8 })]
-    expect(detectNewRecords(prior, {})).toEqual({ isWeightPR: false, isRepsPR: false })
+    expect(detectNewRecords(prior, {})).toEqual({ isWeightPR: false, isRepsPR: false, isTimePR: false })
   })
 
   it('never flags a PR for a warm-up candidate, regardless of the numbers', () => {
@@ -74,7 +81,38 @@ describe('detectNewRecords', () => {
     expect(detectNewRecords(prior, { weight: 999, actualReps: 999, isWarmup: true })).toEqual({
       isWeightPR: false,
       isRepsPR: false,
+      isTimePR: false,
     })
+  })
+})
+
+describe('timed holds', () => {
+  it('records the longest hold, ignoring warm-ups', () => {
+    const record = calculatePersonalRecord([
+      createMockExercisePerformance({ actualReps: undefined, actualSeconds: 40 }),
+      createMockExercisePerformance({ actualReps: undefined, actualSeconds: 65 }),
+      createMockExercisePerformance({ actualReps: undefined, actualSeconds: 90, isWarmup: true }),
+    ])
+    expect(record.maxSeconds).toBe(65)
+    expect(record.maxReps).toBeNull()
+  })
+
+  it('flags a hold PR only when strictly longer than the best so far', () => {
+    const prior = [createMockExercisePerformance({ actualReps: undefined, actualSeconds: 45 })]
+    expect(detectNewRecords(prior, { actualSeconds: 50 }).isTimePR).toBe(true)
+    expect(detectNewRecords(prior, { actualSeconds: 45 }).isTimePR).toBe(false)
+    expect(detectNewRecords(prior, { actualSeconds: 50, isWarmup: true }).isTimePR).toBe(false)
+  })
+
+  it('counts a longer hold as a record set', () => {
+    const hold = (date: string, seconds: number): WorkoutSession =>
+      createMockWorkoutSession({
+        date,
+        exercises: [
+          createMockExercisePerformance({ exerciseId: 'plank', actualReps: undefined, weight: undefined, actualSeconds: seconds }),
+        ],
+      })
+    expect(countPersonalRecords([hold('2025-01-01', 30), hold('2025-01-03', 45), hold('2025-01-05', 40)])).toBe(1)
   })
 })
 

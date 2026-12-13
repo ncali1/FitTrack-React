@@ -1,5 +1,5 @@
 /**
- * Computes personal records (heaviest weight, most reps) from an exercise's
+ * Computes personal records (heaviest weight, most reps, longest hold) from an exercise's
  * logged performance history, and detects whether a newly-submitted performance sets a
  * new record. Weight comparisons operate on canonical kg values — callers only need to
  * convert for display, never for the comparison itself.
@@ -15,6 +15,8 @@ export interface PersonalRecord {
   maxReps: number | null
   /** Weight (kg) used on that highest-reps set, for context. */
   maxRepsWeight: number | null
+  /** Longest hold (seconds) ever logged on a timed exercise, or null if none logged. */
+  maxSeconds: number | null
 }
 
 const EMPTY_RECORD: PersonalRecord = {
@@ -22,6 +24,7 @@ const EMPTY_RECORD: PersonalRecord = {
   maxWeightReps: null,
   maxReps: null,
   maxRepsWeight: null,
+  maxSeconds: null,
 }
 
 /**
@@ -44,6 +47,11 @@ export function calculatePersonalRecord(performances: ExercisePerformance[]): Pe
         record = { ...record, maxReps: p.actualReps, maxRepsWeight: p.weight ?? null }
       }
     }
+    if (typeof p.actualSeconds === 'number') {
+      if (record.maxSeconds === null || p.actualSeconds > record.maxSeconds) {
+        record = { ...record, maxSeconds: p.actualSeconds }
+      }
+    }
   }
 
   return record
@@ -51,14 +59,14 @@ export function calculatePersonalRecord(performances: ExercisePerformance[]): Pe
 
 /**
  * Determines whether a candidate performance (about to be submitted) would set a new
- * weight and/or reps record, given the exercise's prior performance history. A warm-up
+ * weight, reps and/or hold-time record, given the exercise's prior performance history. A warm-up
  * candidate never counts as a PR, regardless of the numbers.
  */
 export function detectNewRecords(
   priorPerformances: ExercisePerformance[],
-  candidate: { weight?: number; actualReps?: number; isWarmup?: boolean }
-): { isWeightPR: boolean; isRepsPR: boolean } {
-  if (candidate.isWarmup) return { isWeightPR: false, isRepsPR: false }
+  candidate: { weight?: number; actualReps?: number; actualSeconds?: number; isWarmup?: boolean }
+): { isWeightPR: boolean; isRepsPR: boolean; isTimePR: boolean } {
+  if (candidate.isWarmup) return { isWeightPR: false, isRepsPR: false, isTimePR: false }
 
   const prior = calculatePersonalRecord(priorPerformances)
 
@@ -69,12 +77,16 @@ export function detectNewRecords(
     typeof candidate.actualReps === 'number' &&
     (prior.maxReps === null || candidate.actualReps > prior.maxReps)
 
-  return { isWeightPR, isRepsPR }
+  const isTimePR =
+    typeof candidate.actualSeconds === 'number' &&
+    (prior.maxSeconds === null || candidate.actualSeconds > prior.maxSeconds)
+
+  return { isWeightPR, isRepsPR, isTimePR }
 }
 
 /**
  * Counts how many times a personal record has been set across all sessions: each logged
- * performance that beat the exercise's best weight or best reps at that point. An
+ * performance that beat the exercise's best weight, reps or hold at that point. An
  * exercise's first logged performance sets the baseline and isn't counted.
  */
 export function countPersonalRecords(sessions: WorkoutSession[]): number {
@@ -87,8 +99,8 @@ export function countPersonalRecords(sessions: WorkoutSession[]): number {
 
       const prior = priorByExercise.get(performance.exerciseId) ?? []
       if (prior.length > 0) {
-        const { isWeightPR, isRepsPR } = detectNewRecords(prior, performance)
-        if (isWeightPR || isRepsPR) count += 1
+        const { isWeightPR, isRepsPR, isTimePR } = detectNewRecords(prior, performance)
+        if (isWeightPR || isRepsPR || isTimePR) count += 1
       }
       priorByExercise.set(performance.exerciseId, [...prior, performance])
     }

@@ -16,6 +16,14 @@ export async function ensureExerciseFromLibrary(workout: LibraryWorkout): Promis
   const { exercises, createExercise } = useExercisesStore.getState()
   return (
     findExerciseForLibraryWorkout(workout, exercises) ??
-    (await createExercise(workout.name, workout.targetSets, workout.targetReps, [...workout.targetMuscleGroups]))
+    (await createExercise(
+      workout.name,
+      workout.targetSets,
+      workout.targetReps,
+      [...workout.targetMuscleGroups],
+      undefined,
+      undefined,
+      workout.targetSeconds
+    ))
   )
 }

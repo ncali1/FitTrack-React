@@ -1,4 +1,5 @@
 import type { ExercisePerformance } from '@/types'
+import { formatDuration, formatTarget } from '@/utils/exerciseTarget'
 import { useSettingsStore } from '@/stores/settings'
 import { formatWeight } from '@/utils/units'
 
@@ -7,6 +8,7 @@ export interface ChecklistItem {
   exerciseName: string
   targetSets: number
   targetReps: number
+  targetSeconds?: number
   targetMuscleGroups: string[]
   notes?: string
   completed: boolean
@@ -15,6 +17,7 @@ export interface ChecklistItem {
   isWeightPR?: boolean
   /** True when this logged performance currently holds the exercise's all-time max reps. */
   isRepsPR?: boolean
+  isTimePR?: boolean
 }
 
 /**
@@ -104,7 +107,7 @@ export function ChecklistItems({
               </span>
               <div className="text-xs text-ink-muted mt-1.5">
                 <span className="num text-sm text-ink">
-                  {item.targetSets}×{item.targetReps}
+                  {formatTarget(item)}
                 </span>
                 {item.targetMuscleGroups.length > 0 && <span className="ml-1">· {item.targetMuscleGroups.join(', ')}</span>}
               </div>
@@ -113,14 +116,16 @@ export function ChecklistItems({
               {item.completed && item.performance && (
                 <div className="text-xs text-mark-500 mt-2 flex items-center gap-1.5 flex-wrap">
                   <span className="num">
-                    {item.performance.actualSets} sets × {item.performance.actualReps} reps
+                    {item.performance.actualSeconds != null
+                      ? `${item.performance.actualSets} sets × ${formatDuration(item.performance.actualSeconds)} hold`
+                      : `${item.performance.actualSets} sets × ${item.performance.actualReps} reps`}
                     {item.performance.weight != null && (
                       <> @ {formatWeight(item.performance.weight, weightUnit)}{weightUnit}</>
                     )}{' '}
                     · {item.performance.difficultyLevel}
                     {item.performance.rpe != null && <> · RPE {item.performance.rpe}</>}
                   </span>
-                  {(item.isWeightPR || item.isRepsPR) && <span className="badge-mark">PR</span>}
+                  {(item.isWeightPR || item.isRepsPR || item.isTimePR) && <span className="badge-mark">PR</span>}
                   {item.performance.isWarmup && <span className="badge-muted">Warm-up</span>}
                 </div>
               )}

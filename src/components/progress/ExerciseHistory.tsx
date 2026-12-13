@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { formatLoggedSets } from '@/utils/exerciseTarget'
 import { useWorkoutSessionsStore } from '@/stores/workoutSessions'
 import { useSettingsStore } from '@/stores/settings'
 import { calculatePersonalRecord } from '@/utils/personalRecords'
@@ -13,7 +14,7 @@ function formatDate(dateStr: string): string {
 }
 
 /**
- * Displays every logged instance of one exercise, newest first — date, sets, reps,
+ * Displays every logged instance of one exercise, newest first — date, sets, reps or hold,
  * weight, and difficulty — as a raw chronological list rather than the aggregated
  * weekly charts shown elsewhere in Progress. Sets × reps and weight are plain mono figures
  * (not tags) so the column reads at a glance; rows that match the exercise's all-time
@@ -34,11 +35,17 @@ export function ExerciseHistory({ exerciseId }: { exerciseId: string }) {
     return calculatePersonalRecord(performances)
   }, [sessions, exerciseId])
 
-  const isPersonalRecord = (entry: { weight?: number; actualReps?: number; isWarmup?: boolean }): boolean => {
+  const isPersonalRecord = (entry: {
+    weight?: number
+    actualReps?: number
+    actualSeconds?: number
+    isWarmup?: boolean
+  }): boolean => {
     if (entry.isWarmup) return false
     const isWeightPR = entry.weight !== undefined && entry.weight === record.maxWeight
     const isRepsPR = entry.actualReps !== undefined && entry.actualReps === record.maxReps
-    return isWeightPR || isRepsPR
+    const isTimePR = entry.actualSeconds !== undefined && entry.actualSeconds === record.maxSeconds
+    return isWeightPR || isRepsPR || isTimePR
   }
 
   return (
@@ -60,10 +67,8 @@ export function ExerciseHistory({ exerciseId }: { exerciseId: string }) {
               </div>
 
               <div className="flex items-center gap-2.5 flex-wrap justify-end">
-                {entry.actualSets != null && entry.actualReps != null && (
-                  <span className="num text-base font-semibold text-ink">
-                    {entry.actualSets} × {entry.actualReps}
-                  </span>
+                {formatLoggedSets(entry) && (
+                  <span className="num text-base font-semibold text-ink">{formatLoggedSets(entry)}</span>
                 )}
                 {entry.weight != null && (
                   <span className="num text-base font-semibold text-ink">

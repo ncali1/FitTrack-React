@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { formatTarget } from '@/utils/exerciseTarget'
 import { createPortal } from 'react-dom'
 import { Search, X, ChevronRight, Check, Plus, Pencil, Trash2, List, LayoutGrid } from 'lucide-react'
 import { toast } from 'sonner'
@@ -42,6 +43,7 @@ interface LibraryItem {
   name: string
   targetSets: number
   targetReps: number
+  targetSeconds?: number
   targetMuscleGroups: string[]
   description?: string
   /** The built-in entry this row comes from, if any. */
@@ -76,6 +78,7 @@ function buildLibrary(exercises: Exercise[]): LibraryItem[] {
       // Once the user has their own copy, show their targets rather than the defaults.
       targetSets: exercise?.targetSets ?? workout.targetSets,
       targetReps: exercise?.targetReps ?? workout.targetReps,
+      targetSeconds: exercise ? exercise.targetSeconds : workout.targetSeconds,
       targetMuscleGroups: exercise?.targetMuscleGroups ?? workout.targetMuscleGroups,
       description: workout.description,
       catalog: workout,
@@ -89,6 +92,7 @@ function buildLibrary(exercises: Exercise[]): LibraryItem[] {
       name: exercise.name,
       targetSets: exercise.targetSets,
       targetReps: exercise.targetReps,
+      targetSeconds: exercise.targetSeconds,
       targetMuscleGroups: exercise.targetMuscleGroups,
       exercise,
     }))
@@ -233,7 +237,7 @@ export function WorkoutLibrary() {
         <h3 className="text-xl font-extrabold leading-none truncate">{workout.name}</h3>
         <div className="mt-2 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted truncate">
           <span className="num text-[13px] font-semibold text-ink">
-            {workout.targetSets}×{workout.targetReps}
+            {formatTarget(workout)}
           </span>{' '}
           · {workout.targetMuscleGroups.slice(0, 2).join(', ')}
         </div>
@@ -262,7 +266,7 @@ export function WorkoutLibrary() {
       <h3 className="text-base font-extrabold leading-[1.05] line-clamp-2 mt-2">{workout.name}</h3>
       <div className="mt-auto pt-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted truncate">
         <span className="num font-semibold text-ink">
-          {workout.targetSets}×{workout.targetReps}
+          {formatTarget(workout)}
         </span>{' '}
         · {workout.targetMuscleGroups[0]}
       </div>
@@ -389,7 +393,7 @@ export function WorkoutLibrary() {
                 <h2 className="text-4xl font-black leading-[0.9]">{selectedDetail.name}</h2>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-3">
                   <p className="num text-sm font-semibold text-ink">
-                    Target: {selectedDetail.targetSets}×{selectedDetail.targetReps}
+                    Target: {formatTarget(selectedDetail)}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {selectedDetail.targetMuscleGroups.map((group) => (

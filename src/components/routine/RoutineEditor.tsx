@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatTarget } from '@/utils/exerciseTarget'
 import { createPortal } from 'react-dom'
 import { X, ChevronUp, ChevronDown, Search } from 'lucide-react'
 import { useWorkoutTemplatesStore } from '@/stores/workoutTemplates'
@@ -142,7 +143,7 @@ export function RoutineEditor({ templateId, onClose }: { templateId: string; onC
                     <div className="flex-1 min-w-0 pr-1">
                       <div className="text-base font-semibold text-ink truncate">{ex.name}</div>
                       <div className="num text-xs text-ink-muted mt-0.5">
-                        {ex.targetSets} × {ex.targetReps}
+                        {formatTarget(ex, ' × ')}
                       </div>
                     </div>
                     <button

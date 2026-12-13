@@ -8,7 +8,11 @@ export interface Exercise {
   id: string
   name: string
   targetSets: number
+  /** Reps per set. Kept (and still validated) on timed exercises, where `targetSeconds` is shown instead. */
   targetReps: number
+  /** Marks a timed exercise (plank, wall sit, carry): each set is a hold of this many seconds
+   *  rather than a number of reps. Absent for ordinary rep-based exercises. */
+  targetSeconds?: number
   targetMuscleGroups: string[]
   /** Optional free-text form cues, a video link, or any other reminder for this exercise. */
   notes?: string
@@ -71,6 +75,8 @@ export interface ExercisePerformance {
   completed: boolean
   actualSets?: number
   actualReps?: number
+  /** Seconds held per set, for a timed exercise — logged instead of `actualReps`. */
+  actualSeconds?: number
   /** Weight used in kg; omit if bodyweight only */
   weight?: number
   difficultyLevel?: 'easy' | 'moderate' | 'hard'
@@ -190,6 +196,8 @@ export interface ProgressData {
   weeklyData: Array<{
     weekStartDate: Date
     averageReps: number
+    /** Average hold per logged entry, for timed exercises; 0 when none were logged. */
+    averageSeconds: number
     averageWeight: number
     completionCount: number
     totalAssigned: number

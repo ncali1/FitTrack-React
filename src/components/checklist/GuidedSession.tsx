@@ -219,6 +219,7 @@ export function GuidedSession({
             exerciseName={currentExercise.name}
             targetSets={currentExercise.targetSets}
             targetReps={currentExercise.targetReps}
+            targetSeconds={currentExercise.targetSeconds}
             notes={currentExercise.notes}
             suggestion={suggestion}
             onSubmit={handleSubmit}
