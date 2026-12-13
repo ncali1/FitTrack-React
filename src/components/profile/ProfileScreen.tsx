@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Pencil } from 'lucide-react'
 import { useRoutineStore, selectActiveRoutine } from '@/stores/routine'
 import { useWorkoutTemplatesStore } from '@/stores/workoutTemplates'
 import { useAuthStore } from '@/stores/auth'
@@ -8,6 +9,9 @@ import { RoutinesCard } from './RoutinesCard'
 import { ProgramsCard } from './ProgramsCard'
 import { PreferencesCard } from './PreferencesCard'
 import { DataAccountCard } from './DataAccountCard'
+import { ProfileAvatar } from './ProfileAvatar'
+import { EditProfileSheet } from './EditProfileSheet'
+import { useProfileStore, resolveDisplayName } from '@/stores/profile'
 
 /**
  * The Profile tab: lifetime stats, the user's routines and weekly plan, per-device
@@ -15,6 +19,8 @@ import { DataAccountCard } from './DataAccountCard'
  * component; this screen only lays them out and owns the shared error banner. The page is
  * long, so sections sit open on the ground under condensed headings with wide gaps between
  * them, rather than in boxes; the avatar square carries the zone hue as the one place marker.
+ * The header shows the user's chosen name and photo, falling back to the account email; tapping
+ * it opens the sheet that edits them.
  */
 export function ProfileScreen() {
   const activeProgram = selectActiveRoutine(useRoutineStore((s) => s.routines))
@@ -25,10 +31,13 @@ export function ProfileScreen() {
   const userEmail = useAuthStore((s) => s.user?.email ?? null)
   const signOut = useAuthStore((s) => s.signOut)
 
-  const [error, setError] = useState<string | null>(null)
+  const chosenName = useProfileStore((s) => s.displayName)
+  const avatar = useProfileStore((s) => s.avatar)
 
-  const initial = userEmail ? userEmail[0]!.toUpperCase() : 'Y'
-  const displayName = userEmail ?? 'You'
+  const [error, setError] = useState<string | null>(null)
+  const [editingProfile, setEditingProfile] = useState(false)
+
+  const displayName = resolveDisplayName(chosenName, userEmail)
 
   return (
     <div className="space-y-12 pb-4">
@@ -47,20 +56,21 @@ export function ProfileScreen() {
       )}
 
       <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <div
-            aria-hidden="true"
-            className="w-16 h-16 rounded-sm border border-zone/50 bg-zone/15 text-zone flex items-center justify-center display text-4xl flex-none"
-          >
-            {initial}
-          </div>
-          <div className="min-w-0">
+        <button
+          type="button"
+          onClick={() => setEditingProfile(true)}
+          aria-label={`Edit profile: ${displayName}`}
+          className="row-press w-full flex items-center gap-4 text-left -mx-2 px-2 py-1"
+        >
+          <ProfileAvatar name={displayName} avatar={avatar} />
+          <div className="min-w-0 flex-1">
             <div className="display text-3xl text-ink truncate">{displayName}</div>
             <div className="text-sm text-ink-muted mt-1.5 truncate">
               {activeProgram?.name ?? 'No active program'} · {routineCount} {routineCount === 1 ? 'routine' : 'routines'}
             </div>
           </div>
-        </div>
+          <Pencil size={16} strokeWidth={2} className="flex-none text-ink-faint" aria-hidden="true" />
+        </button>
 
         <ProfileStats />
       </div>
@@ -78,6 +88,8 @@ export function ProfileScreen() {
           Sign out
         </button>
       )}
+
+      {editingProfile && <EditProfileSheet email={userEmail} onClose={() => setEditingProfile(false)} />}
     </div>
   )
 }

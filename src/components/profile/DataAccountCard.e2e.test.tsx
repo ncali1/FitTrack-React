@@ -38,6 +38,7 @@ vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), err
 
 import { DataAccountCard } from './DataAccountCard'
 import { useAuthStore } from '@/stores/auth'
+import { useProfileStore } from '@/stores/profile'
 import { deleteAllCloudData } from '@/services/cloudSync'
 import { storageService } from '@/services/storage'
 import { toast } from 'sonner'
@@ -91,14 +92,27 @@ describe('DataAccountCard: delete all my data', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('All data deleted'))
   })
 
+  it('also forgets the profile name and photo', async () => {
+    useAuthStore.setState({ cloudEnabled: false, user: null })
+    useProfileStore.setState({ displayName: 'Nick', avatar: 'data:image/jpeg;base64,abc' })
+
+    await deleteEverything('Yes, delete everything')
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('All data deleted'))
+    expect(useProfileStore.getState().displayName).toBe('')
+    expect(useProfileStore.getState().avatar).toBeNull()
+  })
+
   it('keeps this device untouched when the cloud delete fails', async () => {
     useAuthStore.setState({ cloudEnabled: true, user })
     vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.mocked(deleteAllCloudData).mockRejectedValueOnce(new Error('offline'))
 
-    await deleteEverything('Yes, delete everything')
+    useProfileStore.setState({ displayName: 'Nick' })
 
+    await deleteEverything('Yes, delete everything')
     await waitFor(() => expect(toast.error).toHaveBeenCalled())
     expect(storageService.clearAllData).not.toHaveBeenCalled()
+    expect(useProfileStore.getState().displayName).toBe('Nick')
   })
 })
