@@ -14,7 +14,7 @@ export function HoldTimer({
 }: {
   targetSeconds: number
   onHoldComplete: (seconds: number) => void
-  /** Bigger clock for the guided session, where the form is the whole screen. */
+  /** Guided session: a centred clock about the size of the rest countdown, readable from the floor. */
   large?: boolean
 }) {
   const { running, elapsedSeconds, start, stop } = useHoldTimer(targetSeconds)
@@ -22,18 +22,27 @@ export function HoldTimer({
   const progress = Math.min(1, elapsedSeconds / targetSeconds)
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-baseline justify-between gap-3">
+    <div className={large ? 'space-y-4' : 'space-y-3'}>
+      <div
+        className={
+          large ? 'flex flex-col items-center gap-2 pt-2' : 'flex items-baseline justify-between gap-3'
+        }
+      >
         <span
           role="timer"
           aria-label="Hold time"
-          className={`num font-semibold leading-none transition-colors ${large ? 'text-7xl' : 'text-6xl'} ${
-            reached ? 'text-mark' : 'text-ink'
-          }`}
+          className={`num font-semibold transition-colors ${
+            large
+              ? 'text-[clamp(4.5rem,26vw,7.5rem)] leading-[0.8] tracking-[-0.06em]'
+              : 'text-6xl leading-none'
+          } ${reached ? 'text-mark' : 'text-ink'}`}
         >
           {formatClock(elapsedSeconds)}
         </span>
-        <span className="num text-sm text-ink-faint">/ {formatClock(targetSeconds)}</span>
+        <span className={`num text-ink-faint ${large ? 'text-base' : 'text-sm'}`}>
+          {large ? 'Target ' : '/ '}
+          {formatClock(targetSeconds)}
+        </span>
       </div>
 
       <div className="h-1 bg-surface-border" aria-hidden="true">
