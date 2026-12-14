@@ -62,12 +62,32 @@ describe('HomeDashboard', () => {
     expect(useUIStore.getState().activeTab).toBe('train')
   })
 
-  it('shows a rest day when nothing is planned', () => {
-    useRoutineStore.setState({ routines: [createMockRoutine()] })
+  it('shows a rest day when nothing is planned today', () => {
+    const program = createMockRoutine()
+    program.weeklyAssignments.monday = ['some-exercise']
+    useRoutineStore.setState({ routines: [program] })
 
     render(<HomeDashboard />)
 
     expect(screen.getByRole('heading', { name: 'Rest day' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /start workout/i })).toBeNull()
+  })
+
+  it('offers starter programs when there is no plan at all', async () => {
+    useRoutineStore.setState({ routines: [createMockRoutine()] })
+    vi.useRealTimers()
+    const user = userEvent.setup()
+
+    render(<HomeDashboard />)
+
+    expect(screen.getByRole('heading', { name: 'No plan yet' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /browse starter programs/i }))
+    const sheet = screen.getByRole('dialog', { name: /starter programs/i })
+    expect(within(sheet).getByRole('button', { name: /full body 3×/i })).toBeInTheDocument()
+
+    await user.click(within(sheet).getByRole('button', { name: /full body 3×/i }))
+    expect(within(sheet).getByRole('heading', { name: 'Full Body 3×' })).toBeInTheDocument()
+    expect(within(sheet).getByText('Back Squat')).toBeInTheDocument()
+    expect(within(sheet).getByRole('button', { name: /use this program/i })).toBeInTheDocument()
   })
 })
