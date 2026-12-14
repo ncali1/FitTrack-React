@@ -113,6 +113,7 @@ create trigger account_resets_keep_latest
 -- Columns added after the first release. Re-running this file adds them to an existing project.
 alter table public.exercises add column if not exists notes text;
 alter table public.exercises add column if not exists rest_seconds int;
+alter table public.exercises add column if not exists target_seconds int;
 -- { monday: [templateId, ...], ... }
 alter table public.routines add column if not exists weekly_templates jsonb not null default '{}';
 alter table public.workout_sessions add column if not exists duration_seconds int;

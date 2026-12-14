@@ -78,6 +78,7 @@ interface ExerciseRow extends BaseRow {
   target_muscle_groups: string[] | null
   notes?: string | null
   rest_seconds?: number | null
+  target_seconds?: number | null
 }
 
 interface RoutineRow extends BaseRow {
@@ -137,7 +138,7 @@ interface SyncTable<T extends SyncRecord = SyncRecord, R extends BaseRow = BaseR
 }
 
 const exercisesTable: SyncTable<Exercise, ExerciseRow> = {
-  optionalColumns: { notes: 'notes', rest_seconds: 'restSeconds' },
+  optionalColumns: { notes: 'notes', rest_seconds: 'restSeconds', target_seconds: 'targetSeconds' },
   toRow: (userId, e) => ({
     id: e.id,
     user_id: userId,
@@ -147,6 +148,7 @@ const exercisesTable: SyncTable<Exercise, ExerciseRow> = {
     target_muscle_groups: e.targetMuscleGroups,
     notes: e.notes ?? null,
     rest_seconds: e.restSeconds ?? null,
+    target_seconds: e.targetSeconds ?? null,
     created_at: e.createdAt,
     updated_at: e.updatedAt,
   }),
@@ -158,6 +160,7 @@ const exercisesTable: SyncTable<Exercise, ExerciseRow> = {
     targetMuscleGroups: row.target_muscle_groups ?? [],
     ...(row.notes ? { notes: row.notes } : {}),
     ...(row.rest_seconds ? { restSeconds: row.rest_seconds } : {}),
+    ...(row.target_seconds ? { targetSeconds: row.target_seconds } : {}),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }),

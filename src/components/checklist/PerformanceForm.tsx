@@ -9,10 +9,15 @@ import { Flame } from 'lucide-react'
 import { calculatePlateLoading, formatPlateBreakdown } from '@/utils/plateCalculator'
 import { generateWarmupSets } from '@/utils/warmupSets'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
+import { formatDuration } from '@/utils/exerciseTarget'
+import { validateSeconds } from '@/utils/validators'
+import { HoldTimer } from './HoldTimer'
 
 interface FormData {
   actualSets: number | null
   actualReps: number | null
+  /** Seconds held per set; only used on timed exercises, in place of reps. */
+  actualSeconds: number | null
   weight: number | null
   difficultyLevel: DifficultyLevel | null
   rpe: number | null
@@ -60,11 +65,16 @@ const RPE_OPTIONS = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
  * Once a working weight is entered, a collapsed "warm-up sets" ramp (with plate loading)
  * can be opened under the weight field — guidance only, nothing is logged from it; a
  * warm-up you want on record is still logged with the warm-up checkbox.
+ *
+ * A timed exercise (`targetSeconds` set) logs seconds held instead of reps, and shows a
+ * hold timer above the fields that fills the seconds in when stopped. The warm-up ramp is
+ * left out there: it's a weight × reps ladder that doesn't apply to a hold.
  */
 export function PerformanceForm({
   exerciseName,
   targetSets,
   targetReps,
+  targetSeconds,
   notes,
   existingPerformance,
   suggestion,
@@ -77,6 +87,8 @@ export function PerformanceForm({
   exerciseName: string
   targetSets: number
   targetReps: number
+  /** Set for a timed exercise: logs a hold of this many seconds per set instead of reps. */
+  targetSeconds?: number
   /** The exercise's own saved notes (form cues, a video link) — not the same as `suggestion.note`. */
   notes?: string
   existingPerformance?: ExercisePerformance | null
@@ -88,12 +100,14 @@ export function PerformanceForm({
 }) {
   useBodyScrollLock(!inline)
   const weightUnit = useSettingsStore((s) => s.weightUnit)
+  const timed = targetSeconds != null && targetSeconds > 0
 
   const [form, setForm] = useState<FormData>(() => {
     if (existingPerformance) {
       return {
         actualSets: existingPerformance.actualSets ?? null,
         actualReps: existingPerformance.actualReps ?? null,
+        actualSeconds: existingPerformance.actualSeconds ?? null,
         weight: fromKg(existingPerformance.weight, weightUnit),
         difficultyLevel: existingPerformance.difficultyLevel ?? null,
         rpe: existingPerformance.rpe ?? null,
@@ -103,26 +117,38 @@ export function PerformanceForm({
     if (suggestion) {
       return {
         actualSets: suggestion.actualSets,
-        actualReps: suggestion.actualReps,
+        actualReps: suggestion.actualReps ?? null,
+        actualSeconds: suggestion.actualSeconds ?? null,
         weight: fromKg(suggestion.weight, weightUnit),
         difficultyLevel: null,
         rpe: null,
         isWarmup: false,
       }
     }
-    return { actualSets: null, actualReps: null, weight: null, difficultyLevel: null, rpe: null, isWarmup: false }
+    return {
+      actualSets: null,
+      actualReps: null,
+      actualSeconds: null,
+      weight: null,
+      difficultyLevel: null,
+      rpe: null,
+      isWarmup: false,
+    }
   })
   const [errors, setErrors] = useState<FormErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showWarmups, setShowWarmups] = useState(false)
-  const warmupSets = form.weight != null ? generateWarmupSets(form.weight, weightUnit) : []
+  const warmupSets = !timed && form.weight != null ? generateWarmupSets(form.weight, weightUnit) : []
 
   const validateField = (field: keyof FormData, data: FormData): string | undefined => {
     if (field === 'actualSets') {
       if (data.actualSets === null || !Number.isInteger(data.actualSets) || data.actualSets < 1) {
         return 'Sets must be a positive number'
       }
+    } else if (field === 'actualSeconds') {
+      if (timed) return validateSeconds(data.actualSeconds).error
     } else if (field === 'actualReps') {
+      if (timed) return undefined
       if (data.actualReps === null || !Number.isInteger(data.actualReps) || data.actualReps < 1) {
         return 'Reps must be a positive number'
       }
@@ -146,6 +172,7 @@ export function PerformanceForm({
     const nextErrors: FormErrors = {
       actualSets: validateField('actualSets', form),
       actualReps: validateField('actualReps', form),
+      actualSeconds: validateField('actualSeconds', form),
       weight: validateField('weight', form),
       difficultyLevel: validateField('difficultyLevel', form),
     }
@@ -157,7 +184,7 @@ export function PerformanceForm({
       onSubmit({
         completed: true,
         actualSets: form.actualSets!,
-        actualReps: form.actualReps!,
+        ...(timed ? { actualSeconds: form.actualSeconds! } : { actualReps: form.actualReps! }),
         weight: toKg(form.weight, weightUnit) ?? undefined,
         difficultyLevel: form.difficultyLevel!,
         rpe: form.rpe ?? undefined,
@@ -172,7 +199,10 @@ export function PerformanceForm({
   // (it's what the fields are pre-filled with), otherwise the exercise's plan.
   const showSuggestion = !existingPerformance && suggestion != null
   const aimSets = showSuggestion ? suggestion.actualSets : targetSets
-  const aimReps = showSuggestion ? suggestion.actualReps : targetReps
+  const aimPerSet = timed
+    ? formatDuration(showSuggestion ? (suggestion.actualSeconds ?? targetSeconds) : targetSeconds)
+    : String(showSuggestion ? (suggestion.actualReps ?? targetReps) : targetReps)
+  const planPerSet = timed ? formatDuration(targetSeconds) : String(targetReps)
   const aimWeight = showSuggestion && suggestion.weight != null ? formatWeight(suggestion.weight, weightUnit) : null
 
   const content = (
@@ -182,7 +212,7 @@ export function PerformanceForm({
       <div className="flex items-baseline gap-3 mt-3">
         <span className="eyebrow">Target</span>
         <span className={`num font-semibold text-ink leading-none ${inline ? 'text-4xl' : 'text-2xl'}`}>
-          {aimSets}×{aimReps}
+          {aimSets}×{aimPerSet}
           {aimWeight !== null && (
             <span className="text-ink-muted">
               {' '}@ {aimWeight}
@@ -193,12 +223,23 @@ export function PerformanceForm({
       </div>
       {showSuggestion && (
         <p className="text-xs text-ink-muted mt-2">
-          {suggestion.note} <span className="text-ink-faint">(target: {targetSets}×{targetReps})</span>
+          {suggestion.note} <span className="text-ink-faint">(target: {targetSets}×{planPerSet})</span>
         </p>
       )}
       {notes && <p className="text-sm text-ink-muted border-l-2 border-surface-border pl-3 mt-3">{notes}</p>}
 
       <form onSubmit={handleSubmit} className={`space-y-5 border-t border-surface-border pt-5 ${inline ? 'mt-6' : 'mt-5'}`}>
+        {timed && (
+          <HoldTimer
+            targetSeconds={targetSeconds}
+            large={inline}
+            onHoldComplete={(seconds) => {
+              setForm((prev) => ({ ...prev, actualSeconds: seconds }))
+              setErrors((prev) => ({ ...prev, actualSeconds: undefined }))
+            }}
+          />
+        )}
+
         <div className="grid grid-cols-2 gap-x-4 gap-y-5">
           <div>
             <label htmlFor="actualSets" className="field-label">
@@ -218,23 +259,43 @@ export function PerformanceForm({
             {errors.actualSets && <p className="field-error">{errors.actualSets}</p>}
           </div>
 
-          <div>
-            <label htmlFor="actualReps" className="field-label">
-              Actual Reps *
-            </label>
-            <input
-              id="actualReps"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              value={form.actualReps ?? ''}
-              onChange={(e) => setForm((prev) => ({ ...prev, actualReps: numberOrNull(e.target.value) }))}
-              onBlur={() => handleBlur('actualReps')}
-              placeholder="10"
-              className={BIG_INPUT}
-            />
-            {errors.actualReps && <p className="field-error">{errors.actualReps}</p>}
-          </div>
+          {timed ? (
+            <div>
+              <label htmlFor="actualSeconds" className="field-label">
+                Seconds per set *
+              </label>
+              <input
+                id="actualSeconds"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                value={form.actualSeconds ?? ''}
+                onChange={(e) => setForm((prev) => ({ ...prev, actualSeconds: numberOrNull(e.target.value) }))}
+                onBlur={() => handleBlur('actualSeconds')}
+                placeholder={String(targetSeconds)}
+                className={BIG_INPUT}
+              />
+              {errors.actualSeconds && <p className="field-error">{errors.actualSeconds}</p>}
+            </div>
+          ) : (
+            <div>
+              <label htmlFor="actualReps" className="field-label">
+                Actual Reps *
+              </label>
+              <input
+                id="actualReps"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                value={form.actualReps ?? ''}
+                onChange={(e) => setForm((prev) => ({ ...prev, actualReps: numberOrNull(e.target.value) }))}
+                onBlur={() => handleBlur('actualReps')}
+                placeholder="10"
+                className={BIG_INPUT}
+              />
+              {errors.actualReps && <p className="field-error">{errors.actualReps}</p>}
+            </div>
+          )}
 
           {/* Weight (optional) */}
           <div className="col-span-2">

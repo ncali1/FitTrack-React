@@ -22,14 +22,23 @@ interface WeeklyDataPoint {
 
 /**
  * Renders a Chart.js line chart of average reps per week for the selected exercise, with the
- * best week marked in yellow and the latest in green.
+ * best week marked in yellow and the latest in green. For a timed exercise (`timed`) the
+ * values are average seconds held, and the chart is titled for hold time instead.
  */
-export function RepsChart({ data, exerciseName }: { data: WeeklyDataPoint[]; exerciseName: string }) {
+export function RepsChart({
+  data,
+  exerciseName,
+  timed = false,
+}: {
+  data: WeeklyDataPoint[]
+  exerciseName: string
+  timed?: boolean
+}) {
   const theme = chartTheme()
   const values = data.map((d) => d.averageReps)
   return (
     <div className="card-pad">
-      <h3 className="display text-lg text-ink mb-4">Reps Over Time</h3>
+      <h3 className="display text-lg text-ink mb-4">{timed ? 'Hold Time Over Time' : 'Reps Over Time'}</h3>
       {data.length === 0 ? (
         <p className="py-8 text-ink-faint text-sm">No data available</p>
       ) : (
@@ -39,7 +48,7 @@ export function RepsChart({ data, exerciseName }: { data: WeeklyDataPoint[]; exe
               labels: data.map((d) => d.weekLabel),
               datasets: [
                 {
-                  label: `${exerciseName} - Reps`,
+                  label: `${exerciseName} - ${timed ? 'Seconds' : 'Reps'}`,
                   data: values,
                   borderColor: theme.line,
                   backgroundColor: theme.fill,

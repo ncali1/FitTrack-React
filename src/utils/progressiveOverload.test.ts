@@ -66,3 +66,22 @@ describe('suggestNextPerformance', () => {
     expect(suggestion?.actualReps).toBe(12)
   })
 })
+
+describe('suggestNextPerformance for timed holds', () => {
+  const hold = (difficultyLevel: 'easy' | 'moderate' | 'hard', seconds: number) =>
+    createMockExercisePerformance({ difficultyLevel, actualSets: 3, actualReps: undefined, actualSeconds: seconds, weight: undefined })
+
+  it('adds a few seconds after an easy hold', () => {
+    expect(suggestNextPerformance([hold('easy', 45)])).toEqual({
+      weight: undefined,
+      actualSets: 3,
+      actualSeconds: 50,
+      note: 'Last time felt easy — try holding a little longer.',
+    })
+  })
+
+  it('repeats the hold otherwise', () => {
+    expect(suggestNextPerformance([hold('hard', 45)])).toMatchObject({ actualSeconds: 45, actualSets: 3 })
+    expect(suggestNextPerformance([hold('hard', 45)])?.actualReps).toBeUndefined()
+  })
+})

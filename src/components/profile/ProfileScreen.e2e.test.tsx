@@ -14,6 +14,7 @@ import { useWorkoutSessionsStore } from '@/stores/workoutSessions'
 import { storageService } from '@/services/storage'
 import { useSettingsStore } from '@/stores/settings'
 import { useAuthStore } from '@/stores/auth'
+import { useProfileStore } from '@/stores/profile'
 
 vi.mock('@/services/storage', () => ({
   storageService: {
@@ -46,6 +47,12 @@ const INITIAL_TEMPLATES = useWorkoutTemplatesStore.getState()
 const INITIAL_SESSIONS = useWorkoutSessionsStore.getState()
 const INITIAL_SETTINGS = useSettingsStore.getState()
 const INITIAL_AUTH = useAuthStore.getState()
+const INITIAL_PROFILE = useProfileStore.getState()
+
+// happy-dom has no createImageBitmap/canvas drawing, so the resize step is stubbed.
+vi.mock('@/services/avatarImage', () => ({
+  resizeImageToAvatar: vi.fn(async () => 'data:image/jpeg;base64,resized'),
+}))
 
 describe('E2E: ProfileScreen', () => {
   beforeEach(() => {
@@ -55,6 +62,52 @@ describe('E2E: ProfileScreen', () => {
     useWorkoutSessionsStore.setState(INITIAL_SESSIONS, true)
     useSettingsStore.setState(INITIAL_SETTINGS, true)
     useAuthStore.setState(INITIAL_AUTH, true)
+    useProfileStore.setState(INITIAL_PROFILE, true)
+  })
+
+  describe('profile header', () => {
+    it('shows the chosen name instead of the account email', () => {
+      useAuthStore.setState({ cloudEnabled: true, user: { email: 'test@example.com' } as never })
+      useProfileStore.setState({ displayName: 'Nick' })
+      render(<ProfileScreen />)
+
+      expect(screen.getByText('Nick')).toBeTruthy()
+      expect(screen.queryByText('test@example.com')).toBeNull()
+    })
+
+    it('sets a name and photo from the edit sheet', async () => {
+      const user = userEvent.setup()
+      render(<ProfileScreen />)
+
+      await user.click(screen.getByRole('button', { name: /edit profile/i }))
+      const dialog = screen.getByRole('dialog', { name: /edit profile/i })
+      await user.type(within(dialog).getByLabelText('Name'), 'Nick')
+      await user.upload(
+        within(dialog).getByLabelText('Profile photo'),
+        new File(['x'], 'me.png', { type: 'image/png' })
+      )
+      await waitFor(() => expect(within(dialog).getByRole('button', { name: /remove photo/i })).toBeTruthy())
+      await user.click(within(dialog).getByRole('button', { name: /^save$/i }))
+
+      expect(useProfileStore.getState().displayName).toBe('Nick')
+      expect(useProfileStore.getState().avatar).toBe('data:image/jpeg;base64,resized')
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(screen.getByText('Nick')).toBeTruthy()
+    })
+
+    it('discards changes when the sheet is closed without saving', async () => {
+      const user = userEvent.setup()
+      useProfileStore.setState({ displayName: 'Nick', avatar: 'data:image/jpeg;base64,old' })
+      render(<ProfileScreen />)
+
+      await user.click(screen.getByRole('button', { name: /edit profile/i }))
+      await user.click(screen.getByRole('button', { name: /remove photo/i }))
+      await user.clear(screen.getByLabelText('Name'))
+      await user.click(screen.getByRole('button', { name: /^close$/i }))
+
+      expect(useProfileStore.getState().displayName).toBe('Nick')
+      expect(useProfileStore.getState().avatar).toBe('data:image/jpeg;base64,old')
+    })
   })
 
   it('creates a second program, switches to it, and keeps assignments independent', async () => {

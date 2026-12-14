@@ -4,7 +4,13 @@ import type { FormEvent } from 'react'
 import { toast } from 'sonner'
 import { useExercisesStore } from '@/stores/exercises'
 import type { Exercise } from '@/types'
-import { validateExerciseName, validateSets, validateReps, validateMuscleGroups } from '@/utils/validators'
+import {
+  validateExerciseName,
+  validateSets,
+  validateReps,
+  validateSeconds,
+  validateMuscleGroups,
+} from '@/utils/validators'
 import { muscleGroupStyle } from '@/utils/muscleGroupStyles'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { CUSTOM_POSE_NOTE } from '@/components/library/customPose'
@@ -13,6 +19,10 @@ interface FormData {
   name: string
   targetSets: number
   targetReps: number
+  /** Whether each set is a timed hold rather than reps. */
+  timed: boolean
+  /** Hold length per set, used only when `timed`. */
+  targetSeconds: number
   targetMuscleGroups: string[]
   notes: string
   /** Custom rest duration override, in seconds; empty string means "use the app default". */
@@ -38,7 +48,16 @@ export const MUSCLE_GROUP_OPTIONS = [
 ]
 
 function blankForm(): FormData {
-  return { name: '', targetSets: 3, targetReps: 10, targetMuscleGroups: [], notes: '', restSeconds: null }
+  return {
+    name: '',
+    targetSets: 3,
+    targetReps: 10,
+    timed: false,
+    targetSeconds: 30,
+    targetMuscleGroups: [],
+    notes: '',
+    restSeconds: null,
+  }
 }
 
 function toFormData(exercise: Exercise): FormData {
@@ -46,6 +65,8 @@ function toFormData(exercise: Exercise): FormData {
     name: exercise.name,
     targetSets: exercise.targetSets,
     targetReps: exercise.targetReps,
+    timed: exercise.targetSeconds != null,
+    targetSeconds: exercise.targetSeconds ?? 30,
     targetMuscleGroups: [...exercise.targetMuscleGroups],
     notes: exercise.notes ?? '',
     restSeconds: exercise.restSeconds ?? null,
@@ -54,7 +75,7 @@ function toFormData(exercise: Exercise): FormData {
 
 /**
  * Modal sheet for creating a new exercise or editing an existing one: the required fields
- * first (name, big mono sets/reps, muscle chips), the optional ones below a hairline. When `exercise` is
+ * first (name, reps-or-time, big mono sets and reps or seconds, muscle chips), the optional ones below a hairline. When `exercise` is
  * provided the form is pre-populated for editing; otherwise it starts blank for creation.
  * Callers should mount this with `key={exercise?.id ?? 'new'}` so switching which
  * exercise is being edited resets form state via remount rather than an effect.
@@ -80,7 +101,8 @@ export function ExerciseForm({
   const validateField = (field: keyof FormData, data: FormData): string | undefined => {
     if (field === 'name') return validateExerciseName(data.name).error
     if (field === 'targetSets') return validateSets(data.targetSets).error
-    if (field === 'targetReps') return validateReps(data.targetReps).error
+    if (field === 'targetReps') return data.timed ? undefined : validateReps(data.targetReps).error
+    if (field === 'targetSeconds') return data.timed ? validateSeconds(data.targetSeconds).error : undefined
     if (field === 'targetMuscleGroups') return validateMuscleGroups(data.targetMuscleGroups).error
     return undefined
   }
@@ -102,6 +124,7 @@ export function ExerciseForm({
     name: validateField('name', data),
     targetSets: validateField('targetSets', data),
     targetReps: validateField('targetReps', data),
+    targetSeconds: validateField('targetSeconds', data),
     targetMuscleGroups: validateField('targetMuscleGroups', data),
   })
 
@@ -112,6 +135,9 @@ export function ExerciseForm({
     setErrors(nextErrors)
     if (Object.values(nextErrors).some((err) => err !== undefined)) return
 
+    // The reps field is hidden on a timed exercise, but the record still needs a valid count.
+    const targetReps = form.timed && !validateReps(form.targetReps).valid ? 1 : form.targetReps
+
     try {
       setIsSubmitting(true)
       setSubmitError(null)
@@ -120,7 +146,8 @@ export function ExerciseForm({
         const updated = await updateExercise(exercise.id, {
           name: form.name,
           targetSets: form.targetSets,
-          targetReps: form.targetReps,
+          targetReps,
+          targetSeconds: form.timed ? form.targetSeconds : undefined,
           targetMuscleGroups: [...form.targetMuscleGroups],
           notes: form.notes.trim() || undefined,
           restSeconds: form.restSeconds ?? 0,
@@ -130,10 +157,11 @@ export function ExerciseForm({
         const created = await createExercise(
           form.name,
           form.targetSets,
-          form.targetReps,
+          targetReps,
           [...form.targetMuscleGroups],
           form.notes,
-          form.restSeconds ?? undefined
+          form.restSeconds ?? undefined,
+          form.timed ? form.targetSeconds : undefined
         )
         toast.success(`${created.name} created`)
       }
@@ -179,7 +207,28 @@ export function ExerciseForm({
               {errors.name && <p className="field-error">{errors.name}</p>}
             </div>
 
-            {/* Target Sets / Reps side by side */}
+            {/* Reps or a timed hold (plank, wall sit) */}
+            <div>
+              <span className="field-label">Measured by</span>
+              <div className="grid grid-cols-2 gap-2">
+                {([false, true] as const).map((timed) => (
+                  <button
+                    key={String(timed)}
+                    type="button"
+                    onClick={() => {
+                      setForm((prev) => ({ ...prev, timed }))
+                      setErrors((prev) => ({ ...prev, targetReps: undefined, targetSeconds: undefined }))
+                    }}
+                    aria-pressed={form.timed === timed}
+                    className={`chip min-h-11 ${form.timed === timed ? 'chip-on' : ''}`}
+                  >
+                    {timed ? 'Time' : 'Reps'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Target Sets / Reps (or Seconds) side by side */}
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label htmlFor="targetSets" className="field-label">
@@ -199,23 +248,43 @@ export function ExerciseForm({
                 {errors.targetSets && <p className="field-error">{errors.targetSets}</p>}
               </div>
 
-              <div>
-                <label htmlFor="targetReps" className="field-label">
-                  Target Reps *
-                </label>
-                <input
-                  id="targetReps"
-                  type="number"
-                  min={1}
-                  value={form.targetReps}
-                  onChange={(e) => setForm((prev) => ({ ...prev, targetReps: Number(e.target.value) }))}
-                  onBlur={() => handleBlur('targetReps')}
-                  inputMode="numeric"
-                  placeholder="10"
-                  className="field-input !py-2 text-3xl font-semibold"
-                />
-                {errors.targetReps && <p className="field-error">{errors.targetReps}</p>}
-              </div>
+              {form.timed ? (
+                <div>
+                  <label htmlFor="targetSeconds" className="field-label">
+                    Target Seconds *
+                  </label>
+                  <input
+                    id="targetSeconds"
+                    type="number"
+                    min={1}
+                    value={form.targetSeconds}
+                    onChange={(e) => setForm((prev) => ({ ...prev, targetSeconds: Number(e.target.value) }))}
+                    onBlur={() => handleBlur('targetSeconds')}
+                    inputMode="numeric"
+                    placeholder="30"
+                    className="field-input !py-2 text-3xl font-semibold"
+                  />
+                  {errors.targetSeconds && <p className="field-error">{errors.targetSeconds}</p>}
+                </div>
+              ) : (
+                <div>
+                  <label htmlFor="targetReps" className="field-label">
+                    Target Reps *
+                  </label>
+                  <input
+                    id="targetReps"
+                    type="number"
+                    min={1}
+                    value={form.targetReps}
+                    onChange={(e) => setForm((prev) => ({ ...prev, targetReps: Number(e.target.value) }))}
+                    onBlur={() => handleBlur('targetReps')}
+                    inputMode="numeric"
+                    placeholder="10"
+                    className="field-input !py-2 text-3xl font-semibold"
+                  />
+                  {errors.targetReps && <p className="field-error">{errors.targetReps}</p>}
+                </div>
+              )}
             </div>
 
             {/* Muscle Groups Field */}

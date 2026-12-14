@@ -14,6 +14,8 @@ export interface LibraryWorkout {
   description: string
   targetSets: number
   targetReps: number
+  /** Set on holds (plank, side plank): the exercise is timed, see `Exercise.targetSeconds`. */
+  targetSeconds?: number
   targetMuscleGroups: string[]
   /** Drives the 2D diagram's animation and groups like-for-like swaps. */
   movementPattern: MovementPattern
@@ -229,6 +231,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     description: 'Isometric hold that builds core endurance and bracing strength.',
     targetSets: 3,
     targetReps: 1,
+    targetSeconds: 45,
     targetMuscleGroups: ['Core'],
     movementPattern: 'plank',
   },
@@ -544,6 +547,7 @@ export const WORKOUT_LIBRARY: LibraryWorkout[] = [
     description: 'Isometric hold on one forearm for the obliques; do both sides.',
     targetSets: 3,
     targetReps: 1,
+    targetSeconds: 30,
     targetMuscleGroups: ['Core'],
     movementPattern: 'sidePlank',
   },

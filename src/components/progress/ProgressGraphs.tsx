@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { formatDuration, isTimed } from '@/utils/exerciseTarget'
 import { useUIStore } from '@/stores/ui'
 import { useExercisesStore } from '@/stores/exercises'
 import { useWorkoutSessionsStore } from '@/stores/workoutSessions'
@@ -67,7 +68,9 @@ export function ProgressGraphs() {
     setSelectedExercise(exercisesWithHistory[0]!.id)
   }, [exercisesWithHistory, selectedExercise, setSelectedExercise])
 
-  const exerciseName = selectedExercise ? (exercises.find((e) => e.id === selectedExercise)?.name ?? '') : ''
+  const selectedExerciseRecord = selectedExercise ? exercises.find((e) => e.id === selectedExercise) : undefined
+  const exerciseName = selectedExerciseRecord?.name ?? ''
+  const timed = selectedExerciseRecord ? isTimed(selectedExerciseRecord) : false
 
   // Called inside the selector (not selected-then-called-later) so this component
   // re-renders whenever `sessions` changes — see stores/routine.ts for why that
@@ -105,7 +108,7 @@ export function ProgressGraphs() {
 
   const repsData = (progressData?.weeklyData ?? []).map((w) => ({
     weekLabel: formatWeekLabel(w.weekStartDate),
-    averageReps: w.averageReps,
+    averageReps: timed ? w.averageSeconds : w.averageReps,
   }))
   const weightData = (progressData?.weeklyData ?? []).map((w) => ({
     weekLabel: formatWeekLabel(w.weekStartDate),
@@ -177,8 +180,11 @@ export function ProgressGraphs() {
             </div>
 
             <div className="space-y-6">
-              {personalRecord && (personalRecord.maxWeight !== null || personalRecord.maxReps !== null) && (
-                <div className="stat-row grid-cols-3">
+              {personalRecord &&
+                (personalRecord.maxWeight !== null ||
+                  personalRecord.maxReps !== null ||
+                  personalRecord.maxSeconds !== null) && (
+                <div className={`stat-row ${timed ? 'grid-cols-2' : 'grid-cols-3'}`}>
                   <div className="stat !flex-col">
                     <p className="stat-label">Best Weight</p>
                     {personalRecord.maxWeight !== null ? (
@@ -193,41 +199,57 @@ export function ProgressGraphs() {
                       <p className="num text-xs text-ink-faint">× {personalRecord.maxWeightReps} reps</p>
                     )}
                   </div>
-                  <div className="stat !flex-col">
-                    <p className="stat-label">Best Reps</p>
-                    {personalRecord.maxReps !== null ? (
-                      <p className="stat-num !text-[1.75rem] sm:!text-4xl !text-mark">{personalRecord.maxReps}</p>
-                    ) : (
-                      <p className="text-sm text-ink-faint">No reps logged</p>
-                    )}
-                    {personalRecord.maxRepsWeight != null && (
-                      <p className="num text-xs text-ink-faint">
-                        @ {formatWeight(personalRecord.maxRepsWeight, weightUnit)}{weightUnit}
-                      </p>
-                    )}
-                  </div>
-                  <div className="stat !flex-col">
-                    <p className="stat-label">Est. 1RM</p>
-                    {oneRepMax !== null ? (
-                      <p className="stat-num !text-[1.75rem] sm:!text-4xl">
-                        {formatWeight(oneRepMax.estimated, weightUnit)}
-                        <span className="text-sm text-ink-muted font-semibold ml-0.5">{weightUnit}</span>
-                      </p>
-                    ) : (
-                      <p className="text-sm text-ink-faint">No weight logged</p>
-                    )}
-                    {oneRepMax !== null && (
-                      <p className="num text-xs text-ink-faint">
-                        from {formatWeight(oneRepMax.weightKg, weightUnit)}
-                        {weightUnit} × {oneRepMax.reps}
-                      </p>
-                    )}
-                  </div>
+                  {timed ? (
+                    <div className="stat !flex-col">
+                      <p className="stat-label">Longest Hold</p>
+                      {personalRecord.maxSeconds !== null ? (
+                        <p className="stat-num !text-[1.75rem] sm:!text-4xl !text-mark">
+                          {formatDuration(personalRecord.maxSeconds)}
+                        </p>
+                      ) : (
+                        <p className="text-sm text-ink-faint">No holds logged</p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="stat !flex-col">
+                      <p className="stat-label">Best Reps</p>
+                      {personalRecord.maxReps !== null ? (
+                        <p className="stat-num !text-[1.75rem] sm:!text-4xl !text-mark">{personalRecord.maxReps}</p>
+                      ) : (
+                        <p className="text-sm text-ink-faint">No reps logged</p>
+                      )}
+                      {personalRecord.maxRepsWeight != null && (
+                        <p className="num text-xs text-ink-faint">
+                          @ {formatWeight(personalRecord.maxRepsWeight, weightUnit)}{weightUnit}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  {/* A one-rep max means nothing for a hold, so timed exercises show two stats. */}
+                  {!timed && (
+                    <div className="stat !flex-col">
+                      <p className="stat-label">Est. 1RM</p>
+                      {oneRepMax !== null ? (
+                        <p className="stat-num !text-[1.75rem] sm:!text-4xl">
+                          {formatWeight(oneRepMax.estimated, weightUnit)}
+                          <span className="text-sm text-ink-muted font-semibold ml-0.5">{weightUnit}</span>
+                        </p>
+                      ) : (
+                        <p className="text-sm text-ink-faint">No weight logged</p>
+                      )}
+                      {oneRepMax !== null && (
+                        <p className="num text-xs text-ink-faint">
+                          from {formatWeight(oneRepMax.weightKg, weightUnit)}
+                          {weightUnit} × {oneRepMax.reps}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
               <WeightChart data={weightData} exerciseName={exerciseName} />
-              <RepsChart data={repsData} exerciseName={exerciseName} />
+              <RepsChart data={repsData} exerciseName={exerciseName} timed={timed} />
               <CompletionRateChart data={completionData} />
               {selectedExercise && <ExerciseHistory exerciseId={selectedExercise} />}
             </div>

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import { ChevronRight } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth'
+import { useProfileStore } from '@/stores/profile'
 import { storageService } from '@/services/storage'
 import { deleteAllCloudData, clearSyncQueue, withSyncPaused } from '@/services/cloudSync'
 import { reloadAllStores } from '@/stores/reloadAllStores'
@@ -42,6 +43,7 @@ export function DataAccountCard() {
         await storageService.clearAllData()
       })
       await reloadAllStores()
+      useProfileStore.getState().clearProfile()
       setConfirmingDelete(false)
       if (deviceOnly) {
         toast.success('Deleted from this device. Your cloud copy is unchanged: sign in and delete again to remove it.')
@@ -137,7 +139,7 @@ export function DataAccountCard() {
         {confirmingDelete ? (
           <div className="border-t-2 border-red-500 pt-4 space-y-3">
             <p className="text-sm text-ink">
-              This permanently deletes every exercise, routine, program, workout, cardio session, and body weight entry on this device
+              This permanently deletes every exercise, routine, program, workout, cardio session, and body weight entry, plus your profile name and photo, on this device
               {user ? ' and in your cloud account' : ''}. Export a backup first if you might want it back.
             </p>
             {deviceOnly && (

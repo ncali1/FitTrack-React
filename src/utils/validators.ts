@@ -44,6 +44,20 @@ export function validateReps(reps: number | null | undefined): ValidationResult 
   return { valid: true }
 }
 
+/** Longest hold a timed exercise can target or log: an hour is well past any real plank. */
+export const MAX_HOLD_SECONDS = 3600
+
+/**
+ * Validates a hold length in seconds (target or actual) for a timed exercise.
+ * Must be a whole number from 1 to {@link MAX_HOLD_SECONDS}.
+ */
+export function validateSeconds(seconds: number | null | undefined): ValidationResult {
+  if (seconds === null || seconds === undefined || !Number.isInteger(seconds) || seconds < 1 || seconds > MAX_HOLD_SECONDS) {
+    return { valid: false, error: 'Time must be between 1 and 3600 seconds' }
+  }
+  return { valid: true }
+}
+
 /**
  * Validates an array of muscle group strings.
  * At least one non-empty group name must be present.
@@ -103,6 +117,8 @@ export function validateExerciseForm(fields: {
   name: string
   targetSets: number | null | undefined
   targetReps: number | null | undefined
+  /** Only checked when present: absent means a rep-based exercise. */
+  targetSeconds?: number | null
   targetMuscleGroups: string[]
 }): Record<string, string> {
   const errors: Record<string, string> = {}
@@ -115,6 +131,11 @@ export function validateExerciseForm(fields: {
 
   const repsResult = validateReps(fields.targetReps)
   if (!repsResult.valid && repsResult.error) errors.targetReps = repsResult.error
+
+  if (fields.targetSeconds != null) {
+    const secondsResult = validateSeconds(fields.targetSeconds)
+    if (!secondsResult.valid && secondsResult.error) errors.targetSeconds = secondsResult.error
+  }
 
   const muscleResult = validateMuscleGroups(fields.targetMuscleGroups)
   if (!muscleResult.valid && muscleResult.error) errors.targetMuscleGroups = muscleResult.error

@@ -195,3 +195,23 @@ export function fireRestAlert() {
   playBeep()
   buzz()
 }
+
+/**
+ * Readies the beep for a cue that isn't a rest ending (the hold timer reaching its target).
+ * Call from the tap that starts the hold, for the same user-gesture reason as `armRestAlert`.
+ * Leaves any pending rest untouched.
+ */
+export function primeCue() {
+  installListeners()
+  primeAudio()
+}
+
+/**
+ * Beeps and buzzes once, each if enabled in Preferences, without touching the pending rest
+ * or showing a notification: a hold only means anything while you're watching the clock.
+ */
+export function playCue() {
+  if (isHidden()) return
+  playBeep()
+  buzz()
+}

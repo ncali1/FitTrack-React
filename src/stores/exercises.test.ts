@@ -172,6 +172,24 @@ describe('useExercisesStore', () => {
       const updated = await updateExercise(exercise.id, { targetSets: 5 })
       expect(updated.restSeconds).toBe(180)
     })
+
+    it('makes an exercise timed and back again', async () => {
+      const { createExercise, updateExercise } = useExercisesStore.getState()
+      const plank = await createExercise('Plank', 3, 1, ['Core'], undefined, undefined, 45)
+      expect(plank.targetSeconds).toBe(45)
+
+      const stillTimed = await updateExercise(plank.id, { targetSets: 4 })
+      expect(stillTimed.targetSeconds).toBe(45)
+
+      const repBased = await updateExercise(plank.id, { targetSeconds: undefined })
+      expect(repBased.targetSeconds).toBeUndefined()
+    })
+
+    it('rejects an out-of-range hold time', async () => {
+      await expect(
+        useExercisesStore.getState().createExercise('Plank', 3, 1, ['Core'], undefined, undefined, 99999)
+      ).rejects.toThrow()
+    })
   })
 
   describe('Deleting exercises', () => {

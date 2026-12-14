@@ -17,7 +17,9 @@ interface ExercisesState {
     targetReps: number,
     targetMuscleGroups: string[],
     notes?: string,
-    restSeconds?: number
+    restSeconds?: number,
+    /** Makes it a timed exercise: each set is a hold of this many seconds. */
+    targetSeconds?: number
   ) => Promise<Exercise>
   updateExercise: (id: string, updates: Partial<Omit<Exercise, 'id' | 'createdAt'>>) => Promise<Exercise>
   deleteExercise: (id: string) => Promise<void>
@@ -34,10 +36,10 @@ export const useExercisesStore = create<ExercisesState>()((set, get) => ({
 
   exerciseById: (id) => get().exercises.find((ex) => ex.id === id),
 
-  createExercise: async (name, targetSets, targetReps, targetMuscleGroups, notes, restSeconds) => {
+  createExercise: async (name, targetSets, targetReps, targetMuscleGroups, notes, restSeconds, targetSeconds) => {
     set({ loading: true, error: null })
     try {
-      const errors = validateExerciseForm({ name, targetSets, targetReps, targetMuscleGroups })
+      const errors = validateExerciseForm({ name, targetSets, targetReps, targetSeconds, targetMuscleGroups })
       const firstError = Object.values(errors)[0]
       if (firstError) throw new Error(firstError)
 
@@ -48,6 +50,7 @@ export const useExercisesStore = create<ExercisesState>()((set, get) => ({
         name: name.trim(),
         targetSets,
         targetReps,
+        ...(targetSeconds ? { targetSeconds } : {}),
         targetMuscleGroups,
         ...(trimmedNotes ? { notes: trimmedNotes } : {}),
         ...(restSeconds ? { restSeconds } : {}),
@@ -84,6 +87,8 @@ export const useExercisesStore = create<ExercisesState>()((set, get) => ({
         name: updates.name ?? existing.name,
         targetSets: updates.targetSets ?? existing.targetSets,
         targetReps: updates.targetReps ?? existing.targetReps,
+        // An explicit `targetSeconds: undefined` turns a timed exercise back into a rep-based one.
+        targetSeconds: 'targetSeconds' in updates ? updates.targetSeconds : existing.targetSeconds,
         targetMuscleGroups: updates.targetMuscleGroups ?? existing.targetMuscleGroups,
         notes: 'notes' in updates ? updates.notes : existing.notes,
         restSeconds: 'restSeconds' in updates ? updates.restSeconds : existing.restSeconds,
@@ -98,6 +103,7 @@ export const useExercisesStore = create<ExercisesState>()((set, get) => ({
         name: merged.name.trim(),
         targetSets: merged.targetSets,
         targetReps: merged.targetReps,
+        ...(merged.targetSeconds ? { targetSeconds: merged.targetSeconds } : {}),
         targetMuscleGroups: merged.targetMuscleGroups,
         ...(trimmedNotes ? { notes: trimmedNotes } : {}),
         ...(merged.restSeconds ? { restSeconds: merged.restSeconds } : {}),

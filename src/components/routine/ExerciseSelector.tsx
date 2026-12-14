@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatTarget } from '@/utils/exerciseTarget'
 import type { ChangeEvent } from 'react'
 import { useExercisesStore } from '@/stores/exercises'
 
@@ -49,7 +50,7 @@ export function ExerciseSelector({
           <option value="">-- Select an exercise --</option>
           {availableExercises.map((exercise) => (
             <option key={exercise.id} value={exercise.id}>
-              {exercise.name} ({exercise.targetSets}x{exercise.targetReps})
+              {exercise.name} ({formatTarget(exercise, 'x')})
             </option>
           ))}
         </select>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatTarget, isTimed } from '@/utils/exerciseTarget'
 import { ArrowRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { useRoutineStore } from '@/stores/routine'
@@ -124,7 +125,7 @@ export function HomeDashboard() {
           </h1>
           <p className="eyebrow mt-5">
             {todayExercises.length} exercise{todayExercises.length === 1 ? '' : 's'}
-            <span className="text-ink-faint"> · sets×reps</span>
+            <span className="text-ink-faint"> · {todayExercises.some(isTimed) ? 'sets×reps or time' : 'sets×reps'}</span>
           </p>
           <ol className="list-ruled mt-3">
             {todayExercises.map((ex, i) => (
@@ -132,7 +133,7 @@ export function HomeDashboard() {
                 <span className="num text-xs text-ink-faint w-6 flex-none">{String(i + 1).padStart(2, '0')}</span>
                 <span className="flex-1 min-w-0 truncate text-lg font-semibold leading-tight text-ink">{ex.name}</span>
                 <span className="num text-lg font-medium text-ink">
-                  {ex.targetSets}×{ex.targetReps}
+                  {formatTarget(ex)}
                 </span>
               </li>
             ))}
