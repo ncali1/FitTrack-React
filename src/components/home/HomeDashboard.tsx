@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { formatTarget, isTimed } from '@/utils/exerciseTarget'
 import { ArrowRight } from 'lucide-react'
 import { toast } from 'sonner'
-import { useRoutineStore } from '@/stores/routine'
+import { useRoutineStore, selectActiveRoutine } from '@/stores/routine'
+import { isEmptyProgram } from '@/utils/starterProgram'
+import { StarterProgramsSheet } from '@/components/routine/StarterProgramsSheet'
 import { useActiveProgram } from '@/hooks/useActiveProgram'
 import { useExercisesStore } from '@/stores/exercises'
 import { useWorkoutSessionsStore } from '@/stores/workoutSessions'
@@ -29,6 +31,8 @@ import { WeekStrip } from './WeekStrip'
  * as a big completion figure over a day-by-day strip, then an open stat row (streak,
  * latest body weight) and a backup reminder when one is due. Week completion moved out of
  * the stat row so it can show its shape, not just a percentage.
+ * With no plan at all (a new user), the rest-day note would be misleading, so Home offers the
+ * starter programs instead.
  * Reuses the same stores/calculations as Train/Progress rather than tracking its own
  * copy of any of this data.
  */
@@ -42,6 +46,9 @@ export function HomeDashboard() {
   const setActiveTab = useUIStore((s) => s.setActiveTab)
 
   const [repeating, setRepeating] = useState(false)
+  const [showStarters, setShowStarters] = useState(false)
+  const savedProgram = selectActiveRoutine(useRoutineStore((s) => s.routines))
+  const hasNoPlan = !savedProgram || isEmptyProgram(savedProgram)
 
   const todayStr = todayString()
   const todayExerciseIds = getPlannedExerciseIds(
@@ -106,7 +113,20 @@ export function HomeDashboard() {
         <span>Wk {weekNumber}</span>
       </header>
 
-      {isRestDay ? (
+      {isRestDay && hasNoPlan ? (
+        <section aria-labelledby="today-heading">
+          <h1 id="today-heading" className="page-title !mb-0 max-w-[11ch]">
+            No plan yet
+          </h1>
+          <p className="text-base text-ink-muted mt-5 max-w-[30ch]">
+            Start from a ready-made program, or build your own week in Profile.
+          </p>
+          <button className="btn-primary w-full min-h-14 text-base mt-6" onClick={() => setShowStarters(true)}>
+            Browse starter programs
+          </button>
+          {showStarters && <StarterProgramsSheet onClose={() => setShowStarters(false)} />}
+        </section>
+      ) : isRestDay ? (
         <section aria-labelledby="today-heading">
           <h1 id="today-heading" className="page-title !mb-0 max-w-[11ch]">
             Rest day

@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Pencil, Copy, X, CalendarDays } from 'lucide-react'
+import { Pencil, Copy, X, CalendarDays, Sparkles } from 'lucide-react'
 import { useRoutineStore } from '@/stores/routine'
 import { RoutineBuilder } from '@/components/routine/RoutineBuilder'
+import { StarterProgramsSheet } from '@/components/routine/StarterProgramsSheet'
 import { InlineNameForm } from './InlineNameForm'
 import type { Routine } from '@/types'
 
@@ -10,7 +11,8 @@ import type { Routine } from '@/types'
  * create / rename / duplicate / delete, and the entry point to the plan builder that
  * assigns routines and exercises to each day of the active one. Programs are a ruled list
  * with a square radio mark rather than a row of chips, so the active week reads at a glance
- * and every row keeps a full-width tap target.
+ * and every row keeps a full-width tap target. Starter programs sit beside the plan builder
+ * as the other way to get a week set up.
  */
 export function ProgramsCard({ onError }: { onError: (message: string) => void }) {
   const programs = useRoutineStore((s) => s.routines)
@@ -21,6 +23,7 @@ export function ProgramsCard({ onError }: { onError: (message: string) => void }
   const setActiveRoutine = useRoutineStore((s) => s.setActiveRoutine)
 
   const [showPlanBuilder, setShowPlanBuilder] = useState(false)
+  const [showStarters, setShowStarters] = useState(false)
   /** `'new'` while creating, a program while renaming it, `null` when the form is closed. */
   const [naming, setNaming] = useState<Routine | 'new' | null>(null)
 
@@ -132,12 +135,19 @@ export function ProgramsCard({ onError }: { onError: (message: string) => void }
         </div>
       )}
 
-      <button className="btn-secondary w-full mt-5" onClick={() => setShowPlanBuilder(true)}>
-        <CalendarDays size={16} strokeWidth={2} />
-        Manage weekly plan
-      </button>
+      <div className="space-y-2 mt-5">
+        <button className="btn-secondary w-full" onClick={() => setShowPlanBuilder(true)}>
+          <CalendarDays size={16} strokeWidth={2} />
+          Manage weekly plan
+        </button>
+        <button className="btn-ghost w-full" onClick={() => setShowStarters(true)}>
+          <Sparkles size={16} strokeWidth={2} />
+          Browse starter programs
+        </button>
+      </div>
 
       {showPlanBuilder && <RoutineBuilder onClose={() => setShowPlanBuilder(false)} />}
+      {showStarters && <StarterProgramsSheet onClose={() => setShowStarters(false)} />}
     </section>
   )
 }
