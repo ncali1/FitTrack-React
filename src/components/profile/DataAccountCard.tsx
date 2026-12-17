@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import { ChevronRight } from 'lucide-react'
@@ -9,12 +9,14 @@ import { deleteAllCloudData, clearSyncQueue, withSyncPaused } from '@/services/c
 import { reloadAllStores } from '@/stores/reloadAllStores'
 import { BackupControls } from '@/components/settings/BackupControls'
 import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal'
+import { SignInSheet } from '@/components/auth/SignInSheet'
+import { checkForUpdate } from '@/services/checkForUpdate'
 import { useStorageProtection } from '@/hooks/useStorageProtection'
 
 /**
  * Backup, account, and about: export/import, whether the browser is protecting this
- * device's data, cloud sync status, change password, privacy policy, app version, and a
- * full "delete all my data" reset. The reset sits well below the other rows and asks again
+ * device's data, cloud sync status (with a way to sign in), change password, privacy policy,
+ * app version with a manual update check, and a full "delete all my data" reset. The reset sits well below the other rows and asks again
  * before acting, so it can't be reached by a stray tap while scrolling.
  */
 export function DataAccountCard() {
@@ -24,12 +26,16 @@ export function DataAccountCard() {
   const storage = useStorageProtection()
 
   const [showChangePassword, setShowChangePassword] = useState(false)
+  const [showSignIn, setShowSignIn] = useState(false)
+  const [checkingUpdate, setCheckingUpdate] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
   // Signed out with sync set up: the cloud copy can't be reached, so only this device is
   // cleared. Said plainly in the button and the result, not just "all data deleted" (#11).
   const deviceOnly = cloudEnabled && !user
+
+  const closeSignIn = useCallback(() => setShowSignIn(false), [])
 
   const handleDeleteAll = async () => {
     setDeleting(true)
@@ -56,6 +62,16 @@ export function DataAccountCard() {
     } finally {
       setDeleting(false)
     }
+  }
+
+  /** For an installed app that seems stuck on an old build; normally updates happen by themselves. */
+  const handleCheckForUpdate = async () => {
+    setCheckingUpdate(true)
+    const result = await checkForUpdate()
+    setCheckingUpdate(false)
+    if (result === 'updating') toast('Updating FitTrack… it will reload in a moment.')
+    else if (result === 'up-to-date') toast.success('You’re on the latest version')
+    else toast('Couldn’t check for updates right now. Try again when you’re online.')
   }
 
   /** Asks again — worth doing after installing the app, which is what usually earns a yes. */
@@ -104,7 +120,13 @@ export function DataAccountCard() {
         {cloudEnabled && (
           <div className="list-row justify-between">
             <span className="text-base text-ink">Cloud sync</span>
-            {user ? <span className="badge-mark">Synced</span> : <span className="text-xs text-ink-faint">Not signed in</span>}
+            {user ? (
+              <span className="badge-mark">Synced</span>
+            ) : (
+              <button onClick={() => setShowSignIn(true)} className="btn-secondary !px-4 text-xs">
+                Sign in
+              </button>
+            )}
           </div>
         )}
 
@@ -132,6 +154,15 @@ export function DataAccountCard() {
           <span className="text-base text-ink">Version</span>
           <span className="num text-sm text-ink-muted">{__APP_VERSION__}</span>
         </div>
+
+        <button
+          onClick={handleCheckForUpdate}
+          disabled={checkingUpdate}
+          className="list-row row-press w-full justify-between text-base text-ink text-left"
+        >
+          {checkingUpdate ? 'Checking for updates…' : 'Check for updates'}
+          <ChevronRight size={18} strokeWidth={2} className="text-ink-faint" aria-hidden="true" />
+        </button>
       </div>
 
       {/* Set well apart from everything above so the one irreversible action can't be hit by a stray tap. */}
@@ -168,6 +199,7 @@ export function DataAccountCard() {
         )}
       </div>
 
+      {showSignIn && createPortal(<SignInSheet onClose={closeSignIn} />, document.body)}
       {showChangePassword &&
         createPortal(<ChangePasswordModal onClose={() => setShowChangePassword(false)} />, document.body)}
     </section>
