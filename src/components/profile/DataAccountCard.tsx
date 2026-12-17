@@ -69,7 +69,7 @@ export function DataAccountCard() {
     setCheckingUpdate(true)
     const result = await checkForUpdate()
     setCheckingUpdate(false)
-    if (result === 'updating') toast('Updating FitTrack… it will reload in a moment.')
+    if (result === 'updating') toast('Update found. It installs the next time you switch tabs or leave the app.')
     else if (result === 'up-to-date') toast.success('You’re on the latest version')
     else toast('Couldn’t check for updates right now. Try again when you’re online.')
   }

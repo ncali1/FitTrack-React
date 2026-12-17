@@ -95,7 +95,7 @@ describe('DataAccountCard: check for updates', () => {
 
   it.each([
     ['up-to-date', () => expect(toast.success).toHaveBeenCalledWith('You’re on the latest version')],
-    ['updating', () => expect(vi.mocked(toast).mock.calls[0]![0]).toMatch(/updating/i)],
+    ['updating', () => expect(vi.mocked(toast).mock.calls[0]![0]).toMatch(/update found/i)],
     ['unavailable', () => expect(vi.mocked(toast).mock.calls[0]![0]).toMatch(/couldn’t check/i)],
   ] as const)('tells the user when the check finds %s', async (result, assertToast) => {
     vi.mocked(checkForUpdate).mockResolvedValueOnce(result)

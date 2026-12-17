@@ -5,9 +5,11 @@
  * added to the home screen (iOS especially) is usually resumed from memory instead, so it could
  * stay on an old build for weeks — the only way out was to remove and re-add it. This checks
  * again whenever the app comes back to the foreground and every hour while it's open; with
- * `registerType: 'autoUpdate'` a new build then installs and reloads the page by itself.
+ * `registerType: 'autoUpdate'` a new build then installs by itself, and the page reloads onto
+ * it at a moment that can't lose anything on screen (see `reloadWhenSafe.ts`).
  */
 import { registerSW } from 'virtual:pwa-register'
+import { reloadWhenSafe } from './reloadWhenSafe'
 
 /** Don't hit the network more often than this on foreground. */
 const MIN_CHECK_INTERVAL_MS = 60 * 1000
@@ -20,6 +22,7 @@ export function startAppUpdates() {
 
   registerSW({
     immediate: true,
+    onNeedReload: () => reloadWhenSafe(),
     onRegisteredSW(_url, registration) {
       if (!registration) return
       const check = () => {

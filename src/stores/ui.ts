@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { addDays, todayString } from '@/utils/calculations'
+import { takeResumeTab } from '@/services/resumeTab'
 
 interface TimeRange {
   start: string
@@ -33,7 +34,8 @@ export const useUIStore = create<UIState>()((set) => ({
     start: addDays(todayString(), -28),
     end: todayString(),
   },
-  activeTab: 'home',
+  // After an update reload, reopen the tab the user had just tapped.
+  activeTab: takeResumeTab() ?? 'home',
 
   setSelectedDate: (date) => set({ selectedDate: date }),
   setSelectedExercise: (exerciseId) => set({ selectedExercise: exerciseId }),
